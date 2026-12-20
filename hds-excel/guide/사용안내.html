@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>HDS 안전장부 엑셀판 사용 안내</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm 12mm 14mm; }
+  :root { --navy: #223189; --ink: #14183C; --muted: #5d6275; --line: #d5d9e6; --soft: #eef0f8; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕', sans-serif; color: var(--ink);
+         font-size: 9.2pt; line-height: 1.5; margin: 0; word-break: keep-all; }
+  h1 { color: var(--navy); font-size: 18pt; margin: 0 0 1.5mm; letter-spacing: -0.3pt; }
+  .sub { color: var(--muted); margin: 0 0 3mm; font-size: 9.6pt; }
+  h2 { color: var(--navy); font-size: 12pt; margin: 4.5mm 0 1.5mm; break-after: avoid; padding-bottom: 1mm; border-bottom: 1.5px solid var(--navy); }
+  h3 { font-size: 10pt; margin: 2.5mm 0 0.5mm; break-after: avoid; }
+  p { margin: 1mm 0; }
+  ol, ul { margin: 1mm 0 1mm 0; padding-left: 5.5mm; }
+  li { margin: 0.6mm 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1.5mm 0; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 1.1mm 2mm; vertical-align: top; text-align: left; }
+  th { background: var(--navy); color: #fff; font-weight: 700; }
+  td.f { white-space: nowrap; font-weight: 700; }
+  .tip { background: var(--soft); border-left: 3px solid var(--navy); padding: 2mm 3mm; margin: 2mm 0; }
+  .key { display: inline-block; border: 1px solid #b9bfd3; border-radius: 3px; padding: 0 1.4mm; font-size: 8.8pt; background: #fafbfe; }
+  .sw { display: inline-block; width: 9mm; height: 3.6mm; vertical-align: -0.5mm; border: 1px solid #c9cddb; margin-right: 1.5mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  figure { margin: 2mm 0 1mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); }
+  figcaption { color: var(--muted); font-size: 8.6pt; margin-top: 1mm; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>HDS 안전장부 엑셀판 사용 안내</h1>
+<p class="sub">1차 엑셀판 · 앱에서 쓰던 표준 양식 18종을 그대로 엑셀로 옮겼습니다. 사업장은 엑셀 파일에 적어 보내고, 본사는 모아서 한 번에 봅니다.</p>
+
+<div class="tip"><b>먼저 보실 파일:</b> <b>3. 예시</b> 폴더의 <b>HDS_안전장부_본사취합_예시.xlsx</b>를 여세요. 예시 사업장 3곳의 11~12월 기록을 취합한 상태입니다. <b>제출 현황</b> 시트에서 사업장별로 무엇이 빠졌고 무엇이 늦었는지 볼 수 있습니다.</div>
+
+<h2>1. 파일 구성</h2>
+<table>
+  <tr><th style="width:36%">파일</th><th style="width:16%">누가</th><th>하는 일</th></tr>
+  <tr><td class="f">HDS_안전장부_사업장용.xlsx</td><td>사업장마다 1개<br>(1년에 1개)</td><td>양식 18종과 조치대장을 한 파일에 적습니다. 매달 본사로 보냅니다.</td></tr>
+  <tr><td class="f">HDS_안전장부_본사취합.xlsx</td><td>본사 1개</td><td>사업장 파일을 모아 읽어 <b>제출 현황 · 조치 현황 · 월별 요약</b>을 만듭니다.</td></tr>
+  <tr><td class="f">본사취합_매크로.bas</td><td>본사(처음 한 번)</td><td>본사 파일에 넣는 취합 매크로입니다.</td></tr>
+  <tr><td class="f">3. 예시 폴더</td><td>확인용</td><td>예시 사업장 3곳(S001~S003)의 파일과, 그걸 취합한 본사 파일입니다.</td></tr>
+</table>
+<p class="muted">Windows용 엑셀 2010 이상(Microsoft 365 포함)에서 씁니다. 사업장 파일은 Mac 엑셀에서도 쓸 수 있지만, 본사 취합 매크로는 Windows 엑셀에서 실행합니다.</p>
+
+<h2>2. 사업장이 하는 일</h2>
+<div class="cols">
+<div>
+<h3>처음 한 번</h3>
+<ol>
+  <li><b>시작</b> 시트의 노란 칸에 <b>사업장 코드</b>(본사가 정해 준 코드, 예: S001), 사업장 이름, 근무조 이름(예: 주간·야간)을 적습니다.</li>
+  <li>파일 이름에 사업장 코드를 넣어 저장합니다. 예: <i>S001_강남A빌딩_2027.xlsx</i></li>
+</ol>
+<h3>적을 때</h3>
+<ul>
+  <li>시작 시트의 양식 목록에서 양식 이름을 누르면 그 시트로 갑니다. 시트 위쪽 <b>작성 안내 보기</b>에 언제·누가·무엇을 쓰는지 있습니다.</li>
+  <li><b>세로형</b>(대부분의 양식): <b>기록 1</b> 열에 위에서 아래로 적고, 다음 기록은 <b>기록 2</b> 열에 적습니다.</li>
+  <li><b>가로형</b>(F07 일일점검, F08A, F08C, 조치대장, 하위 표): 한 줄이 기록 1건입니다.</li>
+  <li>날짜(기준일)를 넣으면 <b>기록번호</b>가 자동으로 붙습니다.</li>
+  <li>점검에서 주의·불량이 나오거나 대책을 세우면 <b>조치대장</b>에 한 줄 적고, <b>출처 기록번호</b>에 그 기록번호를 적습니다.</li>
+  <li>하위 표(예: F01-2 위험요인)는 첫 칸에서 연결할 기록번호를 고릅니다.</li>
+</ul>
+</div>
+<div>
+<h3>칸 색</h3>
+<p><span class="sw" style="background:#FFF7D6"></span>시작 시트의 입력 칸</p>
+<p><span class="sw" style="background:#F1F2F6"></span>자동 계산 칸이니 비워 둡니다</p>
+<p><span class="sw" style="background:#FDE2DF"></span>꼭 채워야 하는데 비어 있는 칸</p>
+<p><span class="sw" style="background:#E6E7EC"></span>지금 조건에서는 쓰지 않는 칸</p>
+<p><span class="sw" style="background:#F8C9C4"></span>불량·기한경과·기준 위반</p>
+<p><span class="sw" style="background:#FCE9C2"></span>주의, 또는 기한 3일 안(임박)</p>
+<p><span class="sw" style="background:#DDF1E5"></span>완료·제출</p>
+<h3>보내기</h3>
+<ul>
+  <li><b>매달 5일까지</b> 이 파일을 그대로 본사에 보냅니다. 새 파일을 만들지 않고 1년 동안 같은 파일에 이어 씁니다.</li>
+  <li>엑셀에서 <b>저장한 뒤</b> 보냅니다(계산 결과가 같이 저장되어야 본사에서 읽힙니다).</li>
+</ul>
+<h3>사진·서명</h3>
+<p>엑셀에는 사진 <b>있음/없음</b>만 고릅니다. 사진 파일은 기록번호로 이름을 붙여 사진 폴더에 보관하고, 서명은 출력본에 받아 보관합니다.</p>
+</div>
+</div>
+
+<h2>3. 본사가 하는 일</h2>
+<div class="cols">
+<div>
+<h3>처음 한 번</h3>
+<ol>
+  <li>본사 파일의 <b>사업장</b> 시트에 코드·이름·근무조 수·폭염 점검 대상 여부를 적습니다. 코드는 사업장 파일 시작 시트의 코드와 같아야 합니다.</li>
+  <li>사업장용 파일을 사업장마다 보냅니다.</li>
+  <li><b>매크로 넣기</b>: 본사 파일을 열고 <span class="key">Alt</span>+<span class="key">F11</span> → 메뉴 <b>파일 → 파일 가져오기</b> → <i>본사취합_매크로.bas</i> → 편집기 닫기 → <b>다른 이름으로 저장</b>에서 파일 형식을 <b>Excel 매크로 사용 통합 문서(*.xlsm)</b>로 저장합니다.</li>
+</ol>
+</div>
+<div>
+<h3>매달 취합</h3>
+<ol>
+  <li>받은 사업장 파일을 본사 파일 옆 <b>사업장 파일</b> 폴더에 넣습니다. 다른 폴더를 쓰려면 시작 시트에 경로를 적습니다.</li>
+  <li>.xlsm 파일을 열고 노란 띠의 <b>콘텐츠 사용</b> → <span class="key">Alt</span>+<span class="key">F8</span> → <b>CollectSiteFiles</b> → 실행.</li>
+  <li>폴더의 파일을 처음부터 다시 읽어 채우므로, 몇 번을 돌려도 결과가 같습니다. 같은 사업장 파일이 여러 개면 <b>가장 최근에 저장된 파일</b>만 읽습니다. 읽은 결과는 <b>취합 기록</b> 시트에 남습니다.</li>
+</ol>
+</div>
+</div>
+
+<h3>보는 곳</h3>
+<table>
+  <tr><th style="width:18%">시트</th><th>보이는 것</th></tr>
+  <tr><td class="f">제출 현황</td><td>사업장마다 기준 월의 일일점검 제출률, 지난달 월간보고, 폭염 점검(4~9월), 분기·반기 양식(보호구 실사·분기 점검·중지권 점검·안전교육·비상훈련), 위험성평가 다음 기한, 이 달 사고·위반·작업중지·미결 조치. <b>빨간 칸</b>이 마감을 넘겼거나 기한이 지난 것입니다. 기준 월은 시작 시트에서 바꿉니다(비우면 이번 달).</td></tr>
+  <tr><td class="f">조치 현황</td><td>사업장별 미결·기한경과·임박(3일 안)·높음 미결·고객사 이관·적기 완료율.</td></tr>
+  <tr><td class="f">월별 요약</td><td>연도와 사업장(또는 전체)을 고르면 달마다 사고·아차사고·위반·점검·교육·훈련·조치 건수가 나옵니다.</td></tr>
+  <tr><td class="f">양식 시트</td><td>F01~N4, 조치대장: 모든 사업장의 기록이 한 표에 모입니다. 필터로 사업장·기간을 골라 봅니다.</td></tr>
+  <tr><td class="f">본사 확인</td><td>본사 검토·반려·의견을 적는 곳입니다. 매크로가 지우지 않습니다. 결과는 조치대장의 <b>본사 확인</b> 열에도 보입니다.</td></tr>
+</table>
+
+<figure>
+  <img src="status.png" alt="예시 파일의 제출 현황 시트">
+  <figcaption>예시 파일의 제출 현황 앞부분(기준 월 2026년 12월). 오른쪽에 이 달 사고·위반·미결 조치 열이 더 있습니다. S003은 일일점검 제출률이 82%이고, 11월 월간보고가 미제출이며, 위험성평가 기한이 19일 지났습니다.</figcaption>
+</figure>
+
+<h2>4. 지켜 주세요</h2>
+<ul>
+  <li><b>시트 이름, 숨은 A열과 6행(칸 이름표)은 바꾸지 마세요.</b> 매크로가 이 이름표로 칸을 찾습니다. 열 너비, 숨기기, 필터, 인쇄 설정은 바꿔도 됩니다.</li>
+  <li>사업장 코드는 본사 <b>사업장</b> 시트와 사업장 파일 <b>시작</b> 시트가 같아야 합니다. 다르면 취합 기록에 “사업장 시트에 없는 코드”로 표시됩니다.</li>
+  <li>세로형 양식은 1년 기록 칸 수가 정해져 있습니다(예: 위험성평가 12, 소통센터 80, 분기 점검 6, 일일점검 1,500줄, 조치대장 1,000줄). 모자라면 본사에 알려 주세요.</li>
+  <li>양식 항목을 바꿀 때는 사업장용·본사용 파일과 매크로를 함께 새로 만들어야 합니다.</li>
+</ul>
+
+<h2>5. 앱과 다른 점(1차 엑셀판)</h2>
+<ul>
+  <li>단계별 결재·반려, 메일 알림, 사진 첨부, 전자서명은 없습니다. 본사 검토는 <b>본사 확인</b> 시트에 적고, 서명은 출력본으로 받습니다.</li>
+  <li>본사는 한 달에 한 번 파일을 모아서 보므로 실시간이 아닙니다. 급한 사고·작업중지는 지금처럼 전화로 먼저 보고합니다.</li>
+  <li>양식 항목과 칸 이름은 앱과 같습니다. 나중에 앱을 쓰게 되면 엑셀 기록을 그대로 옮길 수 있게 맞춰 두었습니다.</li>
+</ul>
+
+</body>
+</html>
