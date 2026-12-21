@@ -14,8 +14,7 @@ from openpyxl.styles import PatternFill
 from openpyxl.utils.cell import range_boundaries
 from PIL import Image
 
-WORK = Path('/tmp/claude-0/s/903079325239/scratchpad/video/render')
-PROFILE = 'file:///tmp/claude-0/s/903079325239/scratchpad/video/lo'
+WORK = Path('/tmp/claude-0/s/903079325239/scratchpad/video2/render')
 COLORS = [(255, 0, 255), (0, 255, 0), (0, 0, 255), (255, 128, 0), (0, 255, 255), (128, 0, 255)]
 
 
@@ -34,7 +33,7 @@ def _prep(src, sheet, out, marks=None, edit=None):
         ws.sheet_view.tabSelected = ws.title == sheet
     if marks:
         ws = wb[sheet]
-        for i, (name, rng) in enumerate(marks.items()):
+        for i, (name, rng) in sorted(enumerate(marks.items()), key=lambda x: x[1][0] != 'view'):   # view 를 먼저 칠해 표시 칸을 덮지 않게
             col = _hex(COLORS[i])
             for part in rng.split(','):
                 c1, r1, c2, r2 = range_boundaries(part.strip())
@@ -47,15 +46,15 @@ def _prep(src, sheet, out, marks=None, edit=None):
 
 
 def _pdf_png(xlsx, outdir, dpi):
-    subprocess.run(['soffice', f'-env:UserInstallation={PROFILE}', '--headless', '--convert-to', 'pdf', '--outdir', str(outdir), str(xlsx)],
+    subprocess.run(['soffice', f'-env:UserInstallation={(outdir / ("lo_" + xlsx.stem)).as_uri()}', '--headless', '--convert-to', 'pdf', '--outdir', str(outdir), str(xlsx)],
                    check=True, capture_output=True, timeout=240)
     pdf = outdir / (xlsx.stem + '.pdf')
     prefix = outdir / xlsx.stem
-    subprocess.run(['pdftoppm', '-r', str(dpi), '-png', str(pdf), str(prefix)], check=True)
+    subprocess.run(['pdftoppm', '-r', str(dpi), '-l', '6', '-png', str(pdf), str(prefix)], check=True)
     return sorted(outdir.glob(xlsx.stem + '-*.png'))
 
 
-def render(src, sheet, tag, dpi=130, marks=None, edit=None):
+def render(src, sheet, tag, dpi=200, marks=None, edit=None):
     """반환: (깨끗한 쪽 그림 경로 목록, {이름: (쪽 번호, x0, y0, x1, y1)})"""
     d = WORK / tag
     if d.exists():

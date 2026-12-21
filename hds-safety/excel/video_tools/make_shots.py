@@ -1,188 +1,147 @@
-"""영상 장면에 쓸 엑셀 화면을 뽑는다 → shots.json (그림 경로 + 표시 상자)."""
+"""영상 장면에 쓸 엑셀 화면을 새 두 파일에서 뽑는다 → shots.json (그림 경로 + 표시 상자).
+
+marks 의 view 는 화면에 보여 줄 범위의 두 모서리 칸이다(빨간 테두리를 그리지 않는다).
+"""
 import datetime as dt
 import json
-import random
+import os
 import sys
 from pathlib import Path
 
-import openpyxl
-
-sys.path.insert(0, '/tmp/claude-0/s/903079325239/scratchpad/video')
-sys.path.insert(0, '/home/user/dcd/hds-safety/excel')
+HERE = Path('/tmp/claude-0/s/903079325239/scratchpad/video2')
+sys.path[:0] = [str(HERE), '/home/user/dcd/hds-safety/excel']
+os.environ['HQ_E2E_DIR'] = '/tmp/claude-0/s/903079325239/scratchpad/site/e2e'
+import build_f07 as F7  # noqa: E402
+import build_hq as H  # noqa: E402
+import build_site as B  # noqa: E402
+import test_e2e as T  # noqa: E402
 import vkit  # noqa: E402
 
-OUT = Path('/home/user/dcd/hds-safety/excel/out')
-E2E = Path('/tmp/claude-0/s/903079325239/scratchpad/e2e')
-shots = {}
+SITE = B.OUT / B.FILE_NAME
+B.build(HERE / 'tmp_site.xlsx')          # 칸 위치(DRAWN·F07_POS)를 얻으려고 한 번 그린다
+P, SEND = B.POS, B.SEND
+BAD = {'D04': (5, '△'), 'D09': (9, '×')}
 
 
-def keep(tag, pages, boxes):
-    shots[tag] = {'pages': pages, 'boxes': boxes}
-    print(tag, len(pages), boxes)
+def head(wb):
+    m = wb[B.MENU]
+    m['A6'], m['D6'], m['H6'], m['K6'] = 'S001', '강남 오피스타워', dt.date(2026, 11, 1), '김현장'
 
 
-# ---------------------------------------------------------------- F06 (사업장 양식)
-F06 = OUT / '06_하절기 폭염 대응 점검.xlsx'
+def days(wb, n=12):
+    ws = wb['일일점검(주간)']
+    for key, r in B.F07_POS.items():
+        for d in range(1, n + 1):
+            c = ws.cell(r, F7.C_D1 + d - 1)
+            if key.startswith('D') and key[1:].isdigit():
+                c.value = '○'
+            elif key == 'attend':
+                c.value = 12
+    for code, (d, v) in BAD.items():
+        ws.cell(B.F07_POS[code], F7.C_D1 + d - 1).value = v
 
 
-def f06_fill(status='작성중', full=True):
-    def edit(wb):
-        ws = wb['폭염점검']
-        ws['A6'] = 'S001'
-        ws['C6'] = '강남 오피스타워'
-        ws['G6'] = dt.date(2026, 7, 15)
-        ws['J6'] = '김현장'
-        ws['A8'] = status
-        if not full:
-            return
-        ws['A13'] = '월 정기 점검(5~9월)'
-        ws['G13'] = '폭염주의보'
-        ws['J13'] = '맑음'
-        ws['A15'] = 33.5
-        ws['D15'] = 34.2
-        ws['G15'] = dt.time(14, 20)
-        ws['A23'] = 12
-        ws['D23'] = 6
-        ws['G23'] = 3
-        ws['J23'] = 2
-        for r in range(30, 76):
-            code = ws.cell(r, 1).value
-            if isinstance(code, str) and len(code) == 3 and code.startswith('H'):
-                ws.cell(r, 7).value = '양호'
-        ws['G35'] = '주의'
-        ws['H35'] = '정수기 1대 고장, 생수로 대체 중'
-        ws['J35'] = '고객사에 수리 요청'
-        ws['G37'] = '불량'
-        ws['H37'] = '1번 초소 에어컨 작동 안 함'
-        ws['J37'] = '이동식 냉풍기 설치, 고객사 수리 요청'
-        ws['L37'] = dt.date(2026, 7, 16)
-    return edit
-
-
-pages, boxes = vkit.render(F06, '폭염점검', 'f06_blank', marks={'hdr': 'A6:L6'})
-keep('f06_blank', pages, boxes)
-pages, boxes = vkit.render(F06, '폭염점검', 'f06_head', marks={'hdr': 'A6:L6', 'fname': 'D8:L8', 'status': 'A8:C8'}, edit=f06_fill(full=False))
-keep('f06_head', pages, boxes)
-pages, boxes = vkit.render(F06, '폭염점검', 'f06_fill', marks={'basic': 'A12:L15', 'count': 'A22:L23'}, edit=f06_fill())
-keep('f06_fill', pages, boxes)
-pages, boxes = vkit.render(F06, '폭염점검', 'f06_check', marks={'judge': 'G30:G30', 'warn': 'G35:L35', 'bad': 'G37:L37'}, edit=f06_fill())
-keep('f06_check', pages, boxes)
-pages, boxes = vkit.render(F06, '폭염점검', 'f06_submit', marks={'status': 'A8:C8', 'fname': 'D8:L8'}, edit=f06_fill('제출'))
-keep('f06_submit', pages, boxes)
-pages, boxes = vkit.render(F06, '작성 안내', 'f06_guide')
-keep('f06_guide', pages, boxes)
-
-# ---------------------------------------------------------------- F07 (월간 대장)
-import build_f07 as B  # noqa: E402
-
-F07 = OUT / '07_일일 안전보건 점검(월간).xlsx'
-
-
-def f07_fill(wb):
-    random.seed(7)
-    rows, _, _ = B.ledger_spec(B.X.form_def('F07'))
-    ws = wb['주간']
-    ws['A6'] if False else None
-    # 머리: 주간 시트 6행(사업장코드 등) 위치를 이름표로 찾는다
-    for r in range(1, 12):
-        for c in range(1, ws.max_column + 1):
-            v = ws.cell(r, c).value
-            if v == '사업장코드 *':
-                ws.cell(r + 1, c).value = 'S001'
-            elif v == '사업장명 *':
-                ws.cell(r + 1, c).value = '강남 오피스타워'
-            elif isinstance(v, str) and v.startswith('점검 월'):
-                ws.cell(r + 1, c).value = dt.date(2026, 11, 1)
-            elif v == '작성자':
-                ws.cell(r + 1, c).value = '김현장'
-    by_label = {r['label']: r for r in rows}
-    pos = {}
-    for r in range(B.R_TOP, ws.max_row + 1):
-        a = ws.cell(r, 1).value
-        if isinstance(a, str) and len(a) == 3 and a.startswith('D'):
-            pos[a] = ('chk', r)
-    days = list(range(2, 13))
-    for code, (kind, r) in pos.items():
-        if kind != 'chk':
-            continue
-        for d in days:
-            ws.cell(r, B.C_D1 + d - 1).value = '○'
-    # 이상 몇 개
-    some = [k for k, v in pos.items() if v[0] == 'chk']
-    ws.cell(pos[some[3]][1], B.C_D1 + 5 - 1).value = '△'
-    ws.cell(pos[some[8]][1], B.C_D1 + 9 - 1).value = '×'
-    ws.cell(pos[some[15]][1], B.C_D1 + 11 - 1).value = '−'
-    g = wb['이상·조치 기록']
-    # 첫 입력 줄 찾기: '일자' 머리 아래
-    hr = None
-    for r in range(1, 30):
-        for c in range(1, 6):
-            if isinstance(g.cell(r, c).value, str) and g.cell(r, c).value.startswith('일자'):
-                hr, dc = r, c
-                break
-        if hr:
-            break
-    r = hr + 1
-    vals = [dt.date(2026, 11, 5), '주간', '점검 이상', None, '주의', '비상구 앞 적재물', '즉시 치움, 고객사에 알림', '김현장', None, dt.date(2026, 11, 5)]
-    for i, v in enumerate(vals):
-        if v is not None:
-            g.cell(r, dc + i).value = v
-    vals2 = [dt.date(2026, 11, 9), '주간', '점검 이상', None, '불량', '소화기 압력 미달 1대', '교체 요청', '김현장']
-    for i, v in enumerate(vals2):
-        if v is not None:
-            g.cell(r + 1, dc + i).value = v
-    shots['_f07'] = {'log_row': r, 'log_col': dc, 'pos': {k: v[1] for k, v in pos.items()}}
-
-
-wb = openpyxl.load_workbook(F07)
-f07_fill(wb)
-info = shots.pop('_f07')
-some = sorted([k for k in info['pos'] if k.startswith('D')], key=lambda k: info['pos'][k])
-top = min(info['pos'][k] for k in some)
-bot = max(info['pos'][k] for k in some)
-from openpyxl.utils import get_column_letter as L  # noqa: E402
-day_col = L(B.C_D1 + 5 - 1)
-pages, boxes = vkit.render(F07, '주간', 'f07_grid', edit=f07_fill,
-                           marks={'day': f'{day_col}{top}:{day_col}{bot}', 'warn': f'{day_col}{info["pos"][some[3]]}', 'bad': f'{L(B.C_D1 + 8)}{info["pos"][some[8]]}'})
-keep('f07_grid', pages, boxes)
-lr, lc = info['log_row'], info['log_col']
-pages, boxes = vkit.render(F07, '이상·조치 기록', 'f07_log', edit=f07_fill,
-                           marks={'rows': f'{L(lc)}{lr}:{L(lc + 11)}{lr + 1}'})
-keep('f07_log', pages, boxes)
-
-# ---------------------------------------------------------------- 본사
-HQ = E2E / 'hq_calc' / '본사_취합관리.xlsx'
-pages, boxes = vkit.render(HQ, '설정', 'hq_set', marks={'folder': 'C5:E5', 'month': 'C6:E6'})
-keep('hq_set', pages, boxes)
-pages, boxes = vkit.render(HQ, '사업장', 'hq_site', marks={'rows': 'A5:F7', 'req': 'G4:O7'})
-keep('hq_site', pages, boxes)
-pages, boxes = vkit.render(HQ, '사용법', 'hq_usage', marks={'first': 'B6:B15', 'every': 'B16:B22'})
-keep('hq_usage', pages, boxes)
-pages, boxes = vkit.render(HQ, '제출현황', 'hq_status', marks={'miss': 'E8:E8', 'days': 'F7:F8', 'check': 'I1:Q2', 'rate': 'P7:Q9'})
-keep('hq_status', pages, boxes)
-
-
-def acts_fill(wb):
-    ws = wb['조치현황']
-    rows = [
-        ('S002', '여의도 금융센터', 'F07', dt.date(2026, 11, 9), 'D09', '소화기 위치·압력·연한', '불량', '높음', dt.date(2026, 11, 10), '[주간] 소화기 압력 미달 1대', '교체 요청 (담당 이보건)', '', '기한경과', 41, 'S002_F07_2026-11.xlsx'),
-        ('S001', '강남 오피스타워', 'F06', dt.date(2026, 7, 15), 'H05', '초소 냉방·통풍장치', '불량', '높음', dt.date(2026, 7, 16), '1번 초소 에어컨 작동 안 함', '이동식 냉풍기 설치', '', '기한경과', 158, 'S001_F06_2026-07.xlsx'),
-        ('S001', '강남 오피스타워', 'N4', dt.date(2026, 12, 10), 'B1-7', '비상구·피난통로 확보', '주의', '보통', dt.date(2026, 12, 17), '지하 2층 비상구 앞 적재', '고객사 협의 중', '', '진행중', 11, 'S001_N4_2026-Q4.xlsx'),
-        ('S001', '강남 오피스타워', 'F07', dt.date(2026, 11, 5), 'D07', '비상구 앞 적재물', '주의', '보통', dt.date(2026, 11, 12), '[주간] 비상구 앞 적재물', '즉시 치움 (담당 김현장)', '2026-11-05', '완료', 0, 'S001_F07_2026-11.xlsx'),
-        ('S002', '여의도 금융센터', 'F08C', dt.date(2026, 10, 2), 'sec_checks.result', '무전기', '불량', '높음', dt.date(2026, 10, 3), '배터리 불량', '예비 무전기로 교체', '2026-10-03', '완료', 1, 'S002_F08_2026.xlsx'),
-    ]
+def logs(wb):
+    ws = wb[F7.LOG_SHEET]
+    rows = [dict(date=dt.date(2026, 11, 5), shift='주간', kind='점검 이상', judge='주의', text='비상구 앞에 박스가 쌓여 있음', action='바로 치우고 고객사에 알림', owner='김현장', done=dt.date(2026, 11, 5)),
+            dict(date=dt.date(2026, 11, 9), shift='주간', kind='점검 이상', judge='불량', text='소화기 1대 압력 부족', action='새 소화기로 교체', owner='김현장', done=dt.date(2026, 11, 10))]
     for i, row in enumerate(rows):
-        for j, v in enumerate(row):
-            c = ws.cell(6 + i, 1 + j)
-            c.value = v
-            if isinstance(v, dt.date):
-                c.number_format = 'yyyy-mm-dd'
+        for k, v in row.items():
+            ws.cell(F7.LOG_TOP + i, F7.log_col(k)).value = v
 
 
-pages, boxes = vkit.render(HQ, '조치현황', 'hq_acts', edit=acts_fill, marks={'counts': 'A2:L3', 'overdue': 'A6:O7'})
-keep('hq_acts', pages, boxes)
-pages, boxes = vkit.render(HQ, '요약', 'hq_sum', marks={'month': 'L5:L16'})
-keep('hq_sum', pages, boxes)
+def full(wb):
+    head(wb)
+    days(wb, 30)
+    logs(wb)
+    put = lambda code, fid, v: wb[B.TAB[code]].__getitem__(B.DRAWN[code].fields[fid][0].split('!')[1].replace('$', '')).__setattr__('value', v)
+    put('F09', 'headcount', 12)
+    put('F09', 'workHours', 2112)
+    put('F09', 'newcomers', 1)
+    put('F09', 'newcomersTrained', 1)
+    put('F09', 'dailyExpected', 30)
+    put('F02', 'kind', '아차사고')
+    put('N3', 'content', '간판 전구 교체')
+    put('N1', 'eduDate', dt.date(2026, 11, 12))
+    put('N1', 'attendees', '김가, 이나, 박다, 최라')
 
-Path('/tmp/claude-0/s/903079325239/scratchpad/video/shots.json').write_text(json.dumps(shots, ensure_ascii=False, indent=1), encoding='utf-8')
-print('done')
+
+def submitted(wb):
+    full(wb)
+    wb[B.MENU][f'A{SEND + 2}'] = '제출'
+
+
+def cell_of(code, fid):
+    return B.DRAWN[code].fields[fid][0].split('!')[1].replace('$', '')
+
+
+def grid_marks():
+    top, bot = B.F07_POS['D01'], B.F07_POS['D10']
+    day = F7.L(F7.C_D1 + 4)
+    b1, b2 = B.F07_POS['D04'], B.F07_POS['D09']
+    return dict(day=f'{day}{top}:{day}{bot}', bad=f'{F7.L(F7.C_D1 + 8)}{b2}', view=f'A{top - 1},A{bot}:{F7.L(F7.C_D1 + 12)}{bot}')
+
+
+a, z = cell_of('F09', 'incidents'), cell_of('F09', 'nearMiss')
+r = int(a[1:])
+JOBS = {
+    'menu_blank': (SITE, B.MENU, dict(head='A6:L6', view='A1,A15:L15'), None),
+    'menu_head': (SITE, B.MENU, dict(head='A6:L6', view='A1,A15:L15'), head),
+    'menu_list': (SITE, B.MENU, dict(names=f'C{P["F07"]}:F{P["F06"]}', mark=f'K{P["F07"]}:L{P["F09"]}', view=f'A8,A{P["F05"]}:L{P["F05"]}'), head),
+    'grid': (SITE, '일일점검(주간)', grid_marks(), lambda wb: (head(wb), days(wb))),
+    'log': (SITE, F7.LOG_SHEET, dict(rows=f'A{F7.LOG_TOP}:L{F7.LOG_TOP + 1}', view=f'A1,A{F7.LOG_TOP + 5}:L{F7.LOG_TOP + 5}'), lambda wb: (head(wb), logs(wb))),
+    'month': (SITE, B.TAB['F09'], dict(auto=f'A{r}:L{r + 2}', view=f'A{r - 4},A{r + 9}:L{r + 9}'), full),
+    'menu_send': (SITE, B.MENU, dict(status=f'A{SEND + 2}:C{SEND + 2}', name=f'D{SEND + 2}:L{SEND + 2}', view=f'A{SEND - 5},A{SEND + 5}:L{SEND + 5}'), submitted),
+    'menu_event': (SITE, B.MENU, dict(ev=f'A{P["F04"]}:L{P["F10"]}', view=f'A{P["F09"]},A{P["F08A"]}:L{P["F08A"]}'), full),
+}
+
+
+def hq_file():
+    """시험용 자료에서 일부러 넣은 잘못된 파일을 뺀, 보기 좋은 본사 파일을 만든다."""
+    T.B.build()
+    T.H.build()
+    inbox, calc = T.WORK / 'inbox', T.WORK / 'inbox_calc'
+    raw, _ = T.query_raw(inbox, calc)
+    raw = [g for g in raw if g[18] in ('S001_2026-11.xlsx', 'S001_2026-12.xlsx', 'S002_2026-11.xlsx', 'S002_2026-07.xlsx')]
+    acts = T.query_actions(raw, T.TODAY)
+    d, o = HERE / 'hq_in', HERE / 'hq_out'
+    d.mkdir(exist_ok=True)
+    T.fill_hq(T.OUT / H.FILE_NAME, d / H.FILE_NAME, raw, acts)
+    return d / H.FILE_NAME
+
+
+def one(job):
+    tag, (src, sheet, marks, edit) = job
+    pages, boxes = vkit.render(src, sheet, tag, marks=marks, edit=edit)
+    return tag, dict(pages=pages, boxes=boxes)
+
+
+if __name__ == '__main__':
+    hq = hq_file()
+    top = H.BOARD_TOP
+    JOBS.update({
+        'hq_set': (hq, '설정', dict(month='C6:E6', view='B4,B10:I10'), None),
+        'hq_board': (hq, '제출현황', dict(miss=f'E{top + 2}:E{top + 2}', view=f'A1,A{top + 4}:K{top + 4}'), None),
+        'hq_acts': (hq, '조치현황', dict(over='A6:O9', view='A1,A14:O14'), None),
+        'hq_sum': (hq, '요약', dict(nov='L5:L16', view='A1,A16:N16'), None),
+        'hq_guide': (hq, '사용법', dict(steps='B12:B21', view='A11,B22'), None),
+    })
+    only = sys.argv[1:]
+    old = json.loads((HERE / 'shots.json').read_text()) if (HERE / 'shots.json').exists() else {}
+    import multiprocessing as mp
+    globals()['_jobs'] = [(k, v) for k, v in JOBS.items() if not only or k in only]
+
+    ctx = mp.get_context('fork')
+    q, procs = ctx.Queue(), []
+    chunks = [range(i, len(_jobs), 4) for i in range(4)]
+    for ch in chunks:
+        p = ctx.Process(target=lambda ch=ch: [q.put(one(_jobs[i])) for i in ch])
+        p.start()
+        procs.append(p)
+    for _ in _jobs:
+        tag, d = q.get(timeout=300)
+        old[tag] = d
+        print(tag, len(d['pages']), d['boxes'])
+    for p in procs:
+        p.join()
+    (HERE / 'shots.json').write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding='utf-8')

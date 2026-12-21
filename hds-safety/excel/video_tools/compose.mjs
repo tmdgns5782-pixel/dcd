@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const V = '/tmp/claude-0/s/903079325239/scratchpad/video';
+const V = '/tmp/claude-0/s/903079325239/scratchpad/video2';
 const FONT = '/home/user/dcd/fonts/PretendardVariable.woff2';
 const shots = JSON.parse(fs.readFileSync(path.join(V, 'shots.json'), 'utf8'));
 const which = process.argv[2] || 'site';
@@ -18,44 +18,33 @@ const imgSize = (p) => { const b = fs.readFileSync(p); return { w: b.readUInt32B
 
 // ---------- 장면 정의
 const SITE = {
-  label: '사업장 담당자용',
+  label: '사업장용',
   scenes: [
-    { t: 'title', title: '엑셀 안전 양식, 이렇게 씁니다', sub: '사업장 담당자용 · 약 2분' },
-    { t: 'files', cap: '본사에서 받은 빈 양식은 그대로 두고, 복사해서 씁니다.' },
-    { t: 'shot', tag: 'f06_guide', page: 0, crop: { y: 40, h: 520 }, cap: "파일을 열면 맨 앞에 '작성 안내'가 있습니다. 한 번 읽고 다음 탭으로 넘어갑니다." },
-    { t: 'shot', tag: 'f06_blank', hl: ['hdr'], cap: '맨 위에 사업장코드, 사업장명, 날짜, 작성자를 적습니다. 사업장코드는 본사가 정해 준 코드입니다(예: S001).' },
-    { t: 'shot', tag: 'f06_head', hl: ['fname'], cap: "그러면 '저장할 이름'이 저절로 만들어집니다. 마지막에 저장할 때 이 이름을 씁니다." },
-    { t: 'shot', tag: 'f06_fill', hl: ['basic'], cap: '아래로 내려가며 흰 칸을 채웁니다. 회색 칸은 자동으로 계산되니 비워 둡니다.' },
-    { t: 'shot', tag: 'f06_check', hl: ['judge'], dropdown: 'judge', cap: '판정 칸을 누르면 오른쪽에 ▼ 단추가 나옵니다. 양호·주의·불량·해당없음 중에서 고릅니다.' },
-    { t: 'shot', tag: 'f06_check', hl: ['warn', 'bad'], cap: '주의나 불량을 고르면 색이 바뀝니다. 비고에 이유를, 조치 내용에 한 일을 꼭 적습니다.' },
-    { t: 'shot', tag: 'f06_submit', hl: ['status'], cap: "다 썼으면 맨 위 '상태'를 '제출'로 바꿉니다." },
-    { t: 'saveas', cap: '파일 → 다른 이름으로 저장을 누르고, 위에 나온 이름 그대로 저장합니다.' },
-    { t: 'send', cap: '저장한 파일을 메일이나 메신저로 본사에 보냅니다. 고쳐서 다시 보낼 때도 같은 이름으로 보내면 됩니다.' },
-    { t: 'shot', tag: 'f07_grid', hl: ['day'], crop: { x: 20, y: 110, w: 760, h: 320 }, cap: '일일점검은 한 달에 파일 하나입니다. 날마다 그날 칸을 위에서 아래로 채웁니다.' },
-    { t: 'shot', tag: 'f07_grid', hl: ['warn', 'bad'], crop: { x: 20, y: 110, w: 760, h: 300 }, cap: '○ 양호 · △ 주의 · × 불량 · − 해당없음. △나 ×가 나오면…' },
-    { t: 'shot', tag: 'f07_log', hl: ['rows'], crop: { x: 60, y: 120, w: 1420, h: 260 }, cap: "'이상·조치 기록' 시트에 한 줄 적습니다. 기한과 상태는 저절로 계산됩니다. 한 달 치는 다음 달 3일까지 보냅니다." },
-    { t: 'rules', cap: '본사가 여러 사업장 파일을 자동으로 모을 때 칸의 위치를 보고 읽기 때문입니다.' },
-    { t: 'end', title: '궁금한 점은 본사 안전경영지원실로 연락 주세요.', sub: 'HDS(주) 안전경영지원실' },
+    { t: 'title', title: '안전장부, 이렇게 씁니다', sub: '사업장 담당자용 · 약 1분' },
+    { t: 'one', cap: '한 달에 이 파일 하나만 쓰고, 이 파일 하나만 보냅니다.' },
+    { t: 'shot', tag: 'menu_head', hl: ['head'], cap: '맨 앞 메뉴에 코드, 사업장명, 이번 달, 작성자를 적습니다. 한 번만 적으면 됩니다.' },
+    { t: 'shot', tag: 'menu_list', hl: ['names', 'mark'], cap: '양식 이름을 누르면 그 탭으로 갑니다. 오른쪽에 이번 달 쓸 차례가 나옵니다.' },
+    { t: 'shot', tag: 'grid', hl: ['day'], cap: '일일점검은 날마다 그날 칸에 ○ △ × 를 고릅니다.' },
+    { t: 'shot', tag: 'log', hl: ['rows'], cap: "△나 ×가 나오면 '이상·조치 기록' 탭에 한 줄 적습니다." },
+    { t: 'shot', tag: 'menu_event', hl: ['ev'], cap: '사고나 작업중지가 생기면 그 양식을 쓰고, 그날 바로 보냅니다.' },
+    { t: 'shot', tag: 'month', hl: ['auto'], cap: '월말에는 월간보고를 씁니다. 노란 칸은 저절로 채워집니다.' },
+    { t: 'shot', tag: 'menu_send', hl: ['status', 'name'], cap: "다 쓰면 상태를 '제출'로 바꾸고, 옆에 나온 이름으로 저장합니다." },
+    { t: 'send', cap: '다음 달 5일까지 본사로 보냅니다. 고치면 같은 이름으로 다시 보냅니다.' },
+    { t: 'end', title: '흰 칸만 적으면 됩니다', sub: '나머지 칸은 잠겨 있어 망가지지 않습니다' },
   ],
 };
 const HQ = {
-  label: '본사 담당자용',
+  label: '본사용',
   scenes: [
-    { t: 'title', title: '받은 파일, 이렇게 모읍니다', sub: '본사 담당자용 · 약 3분' },
-    { t: 'flow', cap: '사업장 파일을 폴더 하나에 모으고, 본사 파일에서 새로 고침만 누르면 현황이 채워집니다.' },
-    { t: 'folder', cap: '받은 파일은 이름을 바꾸지 말고 폴더 하나에 저장합니다. 같은 이름이면 덮어씁니다(수정본).' },
-    { t: 'shot', tag: 'hq_set', hl: ['folder', 'month'], crop: { x: 40, y: 60, w: 900, h: 220 }, cap: "처음 한 번, '설정' 시트에 그 폴더 경로와 볼 달(기준 연월)을 적습니다." },
-    { t: 'shot', tag: 'hq_site', hl: ['rows', 'req'], crop: { x: 40, y: 150, w: 1230, h: 170 }, cap: "'사업장' 시트에 사업장 코드와 이름을 적고, 꼭 내야 하는 양식을 예/아니오로 고릅니다." },
-    { t: 'shot', tag: 'hq_usage', hl: ['first'], crop: { x: 40, y: 150, w: 520, h: 290 }, cap: "파워 쿼리 연결은 처음 한 번만 합니다. '사용법' 시트에 적힌 순서대로 따라 하면 됩니다." },
-    { t: 'pq', cap: '어렵다면 이 단계만 담당자와 함께 하세요. 한 번 해 두면 다시 할 일이 없습니다.' },
-    { t: 'refresh', cap: '그다음부터는 파일을 폴더에 넣고, 데이터 → 모두 새로 고침만 누르면 됩니다.' },
-    { t: 'shot', tag: 'hq_status', hl: ['miss'], crop: { x: 30, y: 230, w: 820, h: 150 }, cap: "'제출현황'에서 누가 안 냈는지 봅니다. 빨강은 미제출, 노랑은 작성중, 초록은 제출, 회색은 아직 마감 전입니다." },
-    { t: 'shot', tag: 'hq_status', hl: ['days', 'rate'], crop: { y: 20, h: 430 }, cap: '일일점검은 입력한 날 수가 나오고, 오른쪽 끝에는 사업장별 제출률이 나옵니다.' },
-    { t: 'shot', tag: 'hq_status', hl: ['check'], crop: { x: 700, y: 40, w: 780, h: 160 }, cap: "오른쪽 위 '자료 점검' 칸이 못 읽은 파일이나 목록에 없는 사업장 코드를 알려 줍니다." },
-    { t: 'shot', tag: 'hq_acts', hl: ['overdue', 'counts'], crop: { x: 40, y: 80, w: 1200, h: 230 }, cap: "'조치현황'에는 모든 사업장의 주의·불량 항목이 모입니다. 기한을 넘긴 것이 맨 위에 옵니다." },
-    { t: 'shot', tag: 'hq_sum', hl: ['month'], cap: "'요약'에서 월별·사업장별 사고, 아차, 교육·훈련 건수를 봅니다." },
-    { t: 'routine', cap: '매주 한 번이면 충분합니다.' },
-    { t: 'end', title: '처음 설정이 막히면 언제든 연락 주세요.', sub: 'HDS 안전장부 · 엑셀 양식' },
+    { t: 'title', title: '받은 파일, 이렇게 모읍니다', sub: '본사 담당자용 · 약 1분' },
+    { t: 'folder', cap: '받은 파일은 이름을 바꾸지 말고 폴더 하나에 넣습니다.' },
+    { t: 'refresh', cap: "본사용 파일을 열고 데이터 → 모두 새로 고침을 누릅니다." },
+    { t: 'shot', tag: 'hq_set', hl: ['month'], cap: "'설정' 탭에서 볼 달을 적습니다." },
+    { t: 'shot', tag: 'hq_board', hl: ['miss'], cap: "'제출현황'에서 빨간 칸이 안 낸 곳입니다. 노랑은 아직 작성중입니다." },
+    { t: 'shot', tag: 'hq_acts', hl: ['over'], cap: "'조치현황'에는 주의·불량이 다 모입니다. 기한 지난 것이 맨 위입니다." },
+    { t: 'shot', tag: 'hq_sum', hl: ['nov'], cap: "'요약'에는 사고, 아차, 교육 건수가 달마다 나옵니다." },
+    { t: 'shot', tag: 'hq_guide', hl: ['steps'], cap: "맨 처음 한 번은 연결이 필요합니다. '사용법' 탭 순서대로 10분쯤 걸립니다." },
+    { t: 'end', title: '폴더에 넣고, 새로 고침', sub: '매달 할 일은 이 두 가지입니다' },
   ],
 };
 const VIDEO = which === 'hq' ? HQ : SITE;
@@ -76,6 +65,16 @@ function shotHtml(s) {
     cw = s.crop.w; chH = s.crop.h;
     if (cw / chH < asp) { const nw = chH * asp; left = s.crop.x - (nw - cw) / 2; cw = nw; } else { left = s.crop.x; }
     if (cw / chH > asp) { const nh = cw / asp; top = s.crop.y - (nh - chH) / 2; chH = nh; } else { top = s.crop.y; }
+  } else if (boxes.view) {
+    const [, vx0, vy0, vx1, vy1] = boxes.view;
+    cw = vx1 - vx0 + 60; chH = vy1 - vy0 + 40; left = vx0 - 30; top = vy0 - 20;
+    if (cw / chH > asp) chH = cw / asp;                       // 가로로 긴 화면: 아래를 더 보여 준다
+    else {                                                    // 세로로 길면 표시 상자가 들어오는 만큼만
+      const want = cw / asp, ys = hl.flatMap((k) => [boxes[k][2], boxes[k][4]]);
+      const t0 = Math.min(...ys), b0 = Math.max(...ys);
+      const h2 = Math.min(chH, Math.max(want, b0 - t0 + 120));
+      top = Math.max(top, Math.min((t0 + b0) / 2 - h2 / 2, vy1 + 20 - h2)); chH = h2;
+    }
   } else {
     const x0 = 30, x1 = iw - 30;
     let cy;
@@ -114,28 +113,17 @@ function shotHtml(s) {
   return h;
 }
 
-const FILES = ['01-1_위험성평가서', '01-2_위험성평가 근로자 참여 회의록', '02_열린안전소통센터 보고서', '03_위험성평가 요청서', '04_재해사고 보고서', '05_안전수칙 위반 보고서', '06_하절기 폭염 대응 점검', '07_일일 안전보건 점검(월간)', '08_보호구·장비 관리대장', '09_월간 안전보건현황 보고', '10-1_작업중지권 행사 보고서', '10-2_작업중지권 반기 이행점검표', 'N1_안전보건교육 계획·실시 기록', 'N2_비상대응훈련 계획·결과 보고서', 'N3_사전작업 허가서', 'N4_분기 사업장 점검표(HEC 대비)'];
 const XL = '<span class="xl">X</span>';
 function cardHtml(s) {
   switch (s.t) {
-    case 'files':
-      return `<div class="win"><div class="win-hd">📁 사업장용 양식</div><div class="flist">${FILES.map((f) => `<div class="${/^0[67]_/.test(f) ? 'pick' : ''}">${XL}${f}.xlsx</div>`).join('')}</div></div>`;
-    case 'saveas':
-      return `<div class="win dlg"><div class="win-hd">다른 이름으로 저장</div><div class="dlg-bd"><div class="row"><span>파일 이름(N):</span><div class="in on">S001_F06_2026-07.xlsx</div></div><div class="row"><span>파일 형식(T):</span><div class="in">Excel 통합 문서 (*.xlsx)</div></div><div class="btns"><div class="b pri">저장(S)</div><div class="b">취소</div></div></div></div>`;
+    case 'one':
+      return `<div class="onef"><div class="big">${XL}<b>S001_2026-11.xlsx</b></div><div class="in3"><span>메뉴</span><span>일일점검</span><span>월간보고</span><span>재해사고</span><span>작업허가</span><span>안전교육</span><span>…</span></div></div>`;
     case 'send':
-      return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 7월 폭염 점검 제출</div><div class="att">${XL}S001_F06_2026-07.xlsx</div></div>`;
-    case 'rules':
-      return `<div class="rules"><h2>이것만 지켜 주세요</h2>${['시트 이름을 바꾸지 않습니다', '줄이나 칸을 끼워 넣거나 지우지 않습니다', "맨 뒤 회색 '취합' 시트는 손대지 않습니다", "사진은 '사진' 시트에 붙입니다"].map((t, i) => `<div class="rule"><b>${i + 1}</b>${t}</div>`).join('')}</div>`;
-    case 'flow':
-      return `<div class="flow">${[['사업장', '양식을 채워\n이름대로 저장'], ['메일·메신저', '본사로 보냄'], ['폴더 하나', '받은 파일을\n그대로 저장'], ['본사 파일', '모두 새로 고침'], ['현황 완성', '제출·조치·요약']].map(([a, b], i) => `<div class="fb ${i === 4 ? 'acc' : ''}"><b>${a}</b><span>${b.replace('\n', '<br>')}</span></div>${i < 4 ? '<div class="arr">→</div>' : ''}`).join('')}</div>`;
+      return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 11월 안전장부</div><div class="att">${XL}S001_2026-11.xlsx</div></div>`;
     case 'folder':
-      return `<div class="win"><div class="win-hd">📁 C:\\HDS취합\\2026</div><div class="flist two">${['S001_F07_2026-11', 'S001_F09_2026-10', 'S001_N4_2026-Q4', 'S001_F08_2026', 'S002_F07_2026-11', 'S002_F09_2026-10', 'S002_N1_2026-11-05', 'S003_F04_2026-11-10', 'S003_F07_2026-11', 'S003_F09_2026-10', '본사_취합관리'].map((f) => `<div class="${f.startsWith('본사') ? 'pick' : ''}">${XL}${f}.xlsx</div>`).join('')}</div></div>`;
-    case 'pq':
-      return `<div class="rules pq"><h2>처음 한 번: 파워 쿼리 붙이기</h2>${['데이터 → 데이터 가져오기 → 기타 원본에서 → 빈 쿼리', "고급 편집기를 열고 '사용법' 시트의 코드를 붙여 넣기", "쿼리 이름을 '원본'으로 바꾸기", "닫기 및 다음으로 로드 → 표 → 기존 워크시트 '원본'!A1", "같은 방법으로 '조치' 쿼리도 만들기 → 저장"].map((t, i) => `<div class="rule"><b>${i + 1}</b>${t}</div>`).join('')}</div>`;
+      return `<div class="win"><div class="win-hd">📁 C:\\HDS취합\\2026</div><div class="flist two">${['S001_2026-11','S002_2026-11','S003_2026-11','S004_2026-11','S005_2026-11','S001_2026-10','S002_2026-10','S003_2026-10','S004_2026-10','S005_2026-10'].map((f) => `<div class="${f.startsWith('본사') ? 'pick' : ''}">${XL}${f}.xlsx</div>`).join('')}</div></div>`;
     case 'refresh':
       return `<div class="ribbon"><div class="tabs"><span>파일</span><span>홈</span><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span class="on">데이터</span><span>검토</span><span>보기</span></div><div class="grp"><div class="rb">데이터<br>가져오기</div><div class="rb big on">⟳<br>모두 새로<br>고침</div><div class="rb">쿼리 및<br>연결</div><div class="sep"></div><div class="rb">정렬</div><div class="rb">필터</div></div></div>`;
-    case 'routine':
-      return `<div class="rules"><h2>매번 할 일은 세 가지</h2>${['받은 파일을 이름 그대로 폴더에 저장', '본사 파일에서 데이터 → 모두 새로 고침', "'제출현황'의 빨간 칸, '조치현황'의 기한경과 확인"].map((t, i) => `<div class="rule"><b>${i + 1}</b>${t}</div>`).join('')}</div>`;
   }
   return '';
 }
@@ -168,9 +156,10 @@ body{background:#eef0f6;font-family:'P',sans-serif;color:#14183c;position:relati
 .card{position:absolute;left:${VIEW.x}px;top:${VIEW.y}px;width:${VIEW.w}px;height:${VIEW.h}px;display:flex;align-items:center;justify-content:center}
 .win{background:#fff;border-radius:16px;width:1300px;box-shadow:0 10px 40px rgba(20,24,60,.12);overflow:hidden}
 .win-hd{background:#223189;color:#fff;font-size:30px;font-weight:700;padding:16px 28px}
-.flist{padding:18px 28px;columns:2;column-gap:40px;font-size:25px}.flist div{padding:6px 10px;border-radius:8px;break-inside:avoid;display:flex;align-items:center;gap:12px}
+.onef{background:#fff;border-radius:22px;padding:56px 70px;box-shadow:0 10px 40px rgba(20,24,60,.12);text-align:center}.onef .big{display:flex;align-items:center;justify-content:center;gap:26px;font-size:74px;letter-spacing:-.02em}.onef .big .xl{width:92px;height:92px;font-size:54px;border-radius:16px}.in3{display:flex;gap:12px;margin-top:44px}.in3 span{background:#edeff6;border-radius:0 0 12px 12px;border-top:6px solid #223189;padding:16px 24px;font-size:30px;font-weight:600}
+.flist{padding:18px 28px;columns:2;column-gap:40px;font-size:36px}.flist div{padding:12px 10px;border-radius:8px;break-inside:avoid;display:flex;align-items:center;gap:12px}
 .flist div.pick{background:#fde3e1;outline:4px solid #e03024}
-.xl{display:inline-flex;width:30px;height:30px;border-radius:6px;background:#1d6f42;color:#fff;font-size:18px;font-weight:800;align-items:center;justify-content:center;flex:none}
+.xl{display:inline-flex;width:40px;height:40px;border-radius:7px;background:#1d6f42;color:#fff;font-size:18px;font-weight:800;align-items:center;justify-content:center;flex:none}
 .dlg{width:1100px}.dlg-bd{padding:40px 44px;font-size:34px}.dlg .row{display:flex;align-items:center;gap:24px;margin:18px 0}.dlg .row span{width:260px;color:#5b6078}
 .dlg .in{flex:1;border:2px solid #c9ccd9;border-radius:8px;padding:12px 18px}.dlg .in.on{border:5px solid #e03024;font-weight:700}
 .btns{display:flex;justify-content:flex-end;gap:18px;margin-top:30px}.b{border:2px solid #c9ccd9;border-radius:8px;padding:12px 34px}.b.pri{background:#223189;color:#fff;border-color:#223189}
@@ -187,7 +176,7 @@ body{background:#eef0f6;font-family:'P',sans-serif;color:#14183c;position:relati
 .grp{display:flex;align-items:flex-end;gap:16px;padding:30px 30px;font-size:25px}.rb{border-radius:8px;padding:12px 18px;text-align:center;color:#33384f}.rb.big{font-size:30px}
 .rb.on{outline:6px solid #e03024;background:#fde3e1;font-weight:700}.sep{width:2px;height:120px;background:#e3e5ee}
 </style></head><body>
-<div class="top"><div class="b"><i></i>HDS 안전장부 · 엑셀 양식</div><div class="r">${VIDEO.label}${!isTitle && idx ? ` · ${idx} / ${total}` : ''}</div></div>
+<div class="top"><div class="b"><i></i>HDS 안전장부</div><div class="r">${VIDEO.label}${!isTitle && idx ? ` · ${idx} / ${total}` : ''}</div></div>
 ${body}
 ${cap}
 </body></html>`;

@@ -1,5 +1,5 @@
 """
-본사 취합관리 파일(excel/out/본사_취합관리.xlsx)을 만든다.
+본사 취합관리 파일(excel/배포/본사용_취합관리.xlsx)을 만든다.
 
   python3 excel/build_hq.py
 
@@ -33,9 +33,9 @@ import hdsxl as X
 from hdsxl import B_ALL, CALC, CENTER, INK, MUTED, NAVY, RED, TINT, box, fill, font
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / 'out'
+OUT = HERE / '배포'
 M_FILE = HERE / 'hq_query.m'
-FILE_NAME = '본사_취합관리.xlsx'
+FILE_NAME = '본사용_취합관리.xlsx'
 
 RAW_COLS = X.COLLECT_COLS + ['파일명', '수정일시']
 C = {h: L(i) for i, h in enumerate(RAW_COLS, 1)}          # 원본 열 글자: C['구분'] == 'I'
@@ -47,7 +47,7 @@ def R(col):
 
 
 # 조치 쿼리 결과(조치현황 A5 부터) 열 — hq_query.m 의 Result 와 같은 순서
-ACT_COLS = ['사업장코드', '사업장명', '양식', '발생일', '항목코드', '항목명', '판정', '위험도', '기한', '비고',
+ACT_COLS = ['사업장코드', '사업장명', '양식명', '발생일', '항목코드', '항목명', '판정', '위험도', '기한', '비고',
             '조치내용', '조치완료일', '상태', '경과일', '파일명']
 ACT_HDR = 5
 
@@ -65,33 +65,29 @@ EXAMPLES = [
 
 # 정기 양식(제출현황 열). req = 사업장 시트의 필수 여부 열 이름
 # key/end 는 설정 시트의 이름 정의를 쓰는 수식, grace = 기간(기준 날짜) 뒤 마감까지 며칠
+# 사업장은 한 달에 파일 하나를 보낸다 → 마감은 모두 '기간이 끝난 다음 달 5일'
 DUE = [
-    dict(col='F07', label='F07 일일점검', form='F07', unit='월', key='기준월키', end='EOMONTH(기준월,0)', grace=5,
-         note='한 달 대장(근무조 시트). 그 달 것을 다음 달 5일까지. 옆 칸 입력 일수 = 주간(없으면 야간) 점검한 날 수.'),
-    dict(col='F09', label='F09 월간보고', form='F09', unit='월', key='기준월키', end='EOMONTH(기준월,0)', grace=5,
-         note='보고월 다음 달 5일까지.'),
-    dict(col='F06', label='F06 폭염점검', form='F06', unit='월(4~9월)', key='IF(폭염시즌="예",기준월키,"시즌 아님")', end='EOMONTH(기준월,0)', grace=0,
-         note='4월 시즌 전 1회, 5~9월 매월 1회 — 그 달 말일까지. 10~3월은 해당없음(—).'),
-    dict(col='F08', label='F08 보호구 대장', form='F08A', unit='연', key='기준연도키', end='DATE(기준연도,3,31)', grace=10,
-         note='연 1개 파일(S001_F08_2026)을 분기마다 덮어써 보냅니다. 1분기 실사 마감(4월 10일)부터 있어야 합니다.'),
-    dict(col='F08B', label='F08B 보호구 실사', form='F08B', unit='분기', key='기준분기키', end='분기끝', grace=10, req='F08',
-         note='분기 마지막 달 실사, 분기 끝나고 10일 안. 실사일이 적힌 분기만 제출, 품목만 적었으면 작성중.'),
-    dict(col='N4', label='N4 분기점검', form='N4', unit='분기', key='기준분기키', end='분기끝', grace=10,
-         note='분기 끝나고 10일 안(1·4·7·10월 10일).'),
-    dict(col='F10B', label='F10B 중지권 점검', form='F10B', unit='반기', key='기준반기키', end='반기끝', grace=10,
-         note='반기 끝나고 10일 안(7월 10일·1월 10일).'),
-    dict(col='N1', label='N1 안전교육', form='N1', unit='반기', key='기준반기키', end='반기끝', grace=0,
-         note='반기 안에 1건 이상(교육 1회 = 파일 1개).'),
-    dict(col='N2', label='N2 비상훈련', form='N2', unit='반기', key='기준반기키', end='반기끝', grace=0,
-         note='반기 안에 1회 이상.'),
-    dict(col='F01', label='F01 위험성평가', form='F01', unit='연', key='기준연도키', end='DATE(기준연도,12,31)', grace=0,
-         note='그 해 1건 이상(정기 평가는 직전 평가일 + 1년 안).'),
+    dict(col='표지', label='이달 파일', form='표지', unit='월', key='기준월키', end='EOMONTH(기준월,0)', grace=5, req=None,
+         note='사업장이 보낸 그 달 파일 자체. 여기가 미제출이면 파일이 안 온 것입니다.'),
+    dict(col='F07', label='일일점검', form='F07', unit='월', key='기준월키', end='EOMONTH(기준월,0)', grace=5,
+         note='옆 칸 입력 일수 = 주간(없으면 야간) 점검한 날 수.'),
+    dict(col='F09', label='월간보고', form='F09', unit='월', key='기준월키', end='EOMONTH(기준월,0)', grace=5, note=''),
+    dict(col='F06', label='폭염점검', form='F06', unit='월(4~9월)', key='IF(폭염시즌="예",기준월키,"시즌 아님")', end='EOMONTH(기준월,0)', grace=5,
+         note='4월에 1번, 5~9월은 매달 1번. 10~3월은 해당없음(—).'),
+    dict(col='F08B', label='보호구 실사', form='F08B', unit='분기', key='기준분기키', end='분기끝', grace=5, note='분기 마지막 달에 1번.'),
+    dict(col='N4', label='분기점검', form='N4', unit='분기', key='기준분기키', end='분기끝', grace=5, note='분기 마지막 달에 1번.'),
+    dict(col='F10B', label='중지권 점검', form='F10B', unit='반기', key='기준반기키', end='반기끝', grace=5, note='6월·12월에 1번.'),
+    dict(col='N1', label='안전교육', form='N1', unit='반기', key='기준반기키', end='반기끝', grace=5, note='반기 안에 1번 이상.'),
+    dict(col='N2', label='비상훈련', form='N2', unit='반기', key='기준반기키', end='반기끝', grace=5, note='반기 안에 1번 이상.'),
+    dict(col='F01', label='위험성평가', form='F01', unit='연', key='기준연도키', end='DATE(기준연도,12,31)', grace=5,
+         note='그 해 1번 이상(정기 평가는 지난 평가일 + 1년 안).'),
 ]
-REQ = ['F07', 'F09', 'F06', 'F08', 'N4', 'F10B', 'N1', 'N2', 'F01']      # 사업장 시트 필수 여부 열 순서
+REQ = ['F07', 'F09', 'F06', 'F08B', 'N4', 'F10B', 'N1', 'N2', 'F01']     # 사업장 시트 필수 여부 열 순서
+REQ_NAME = {d['col']: d['label'] for d in DUE}
 REQ_COL = {k: L(7 + i) for i, k in enumerate(REQ)}                       # G..O
 SITE_MEMO_COL = L(7 + len(REQ))
 
-# 제출현황 열: A 코드, B 사업장명, C 담당자, D 연락처, E F07, F F07 입력 일수, G~ 나머지 양식, 그다음 제출률·미제출
+# 제출현황 열: A 코드, B 사업장명, C 담당자, D 연락처, E 이달 파일, F 일일점검, G 입력 일수, H~ 나머지 양식, 그다음 제출률·미제출
 BOARD_COL = {}
 _c = 5
 for d in DUE:
@@ -101,7 +97,7 @@ for d in DUE:
         BOARD_COL['F07일수'] = L(_c)
         _c += 1
 STATUS_COLS = [BOARD_COL[d['col']] for d in DUE]
-FIRST_ST, LAST_ST = 'E', L(_c - 1)
+FIRST_ST, LAST_ST = 'F', L(_c - 1)       # 제출률은 양식만 센다('이달 파일' 열은 뺀다)
 RATE_COL, MISS_COL = L(_c), L(_c + 1)
 BOARD_LAST = MISS_COL
 
@@ -245,15 +241,15 @@ def sheet_settings(wb):
     ws.row_dimensions[9].height = 22
     derived = [
         ('기준월', '기준 달 1일', '=DATE(YEAR(기준연월),MONTH(기준연월),1)', 'yyyy-mm-dd', ''),
-        ('기준월키', '월 키', '=YEAR(기준월)&"-"&RIGHT("0"&MONTH(기준월),2)', None, '월 양식(F07·F09·F06)의 기간'),
-        ('기준분기키', '분기 키', '=YEAR(기준월)&"-Q"&ROUNDUP(MONTH(기준월)/3,0)', None, '분기 양식(N4·F08B)의 기간'),
-        ('기준반기키', '반기 키', '=YEAR(기준월)&"-H"&IF(MONTH(기준월)<=6,1,2)', None, '반기 양식(F10B·N1·N2)의 기간'),
+        ('기준월키', '월 키', '=YEAR(기준월)&"-"&RIGHT("0"&MONTH(기준월),2)', None, '매달 쓰는 양식의 기간'),
+        ('기준분기키', '분기 키', '=YEAR(기준월)&"-Q"&ROUNDUP(MONTH(기준월)/3,0)', None, '분기 양식의 기간'),
+        ('기준반기키', '반기 키', '=YEAR(기준월)&"-H"&IF(MONTH(기준월)<=6,1,2)', None, '반기 양식의 기간'),
         ('기준연도', '연도', '=YEAR(기준월)', '0', '요약 시트의 연도'),
-        ('기준연도키', '연 키', '=기준연도&""', None, '연 양식(F01·F08)의 기간'),
-        ('폭염시즌', '폭염 시즌(4~9월)', '=IF(AND(MONTH(기준월)>=4,MONTH(기준월)<=9),"예","아니오")', None, '"예" 면 F06 을 셉니다'),
+        ('기준연도키', '연 키', '=기준연도&""', None, '위험성평가의 기간'),
+        ('폭염시즌', '폭염 시즌(4~9월)', '=IF(AND(MONTH(기준월)>=4,MONTH(기준월)<=9),"예","아니오")', None, '"예"면 폭염점검을 셉니다'),
         ('분기끝', '분기 끝', '=EOMONTH(DATE(기준연도,ROUNDUP(MONTH(기준월)/3,0)*3,1),0)', 'yyyy-mm-dd', ''),
         ('반기끝', '반기 끝', '=IF(MONTH(기준월)<=6,DATE(기준연도,6,30),DATE(기준연도,12,31))', 'yyyy-mm-dd', ''),
-        ('일일점검분모', 'F07 기대 일수', '=IF(오늘>EOMONTH(기준월,0),DAY(EOMONTH(기준월,0)),MAX(0,오늘-기준월))', '0"일"',
+        ('일일점검분모', '일일점검 기대 일수', '=IF(오늘>EOMONTH(기준월,0),DAY(EOMONTH(기준월,0)),MAX(0,오늘-기준월))', '0"일"',
          '지난달이면 그 달 날수, 이번 달이면 어제까지 날수'),
     ]
     r = 10
@@ -301,7 +297,7 @@ def sheet_sites(wb):
     ws = wb.create_sheet('사업장')
     ws.sheet_properties.tabColor = NAVY
     page(ws, title_rows=f'{SITE_HDR}:{SITE_HDR}')
-    widths = [8, 20, 10, 14, 22, 7] + [6.5] * len(REQ) + [24]
+    widths = [8, 20, 10, 14, 22, 7] + [8] * len(REQ) + [22]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[L(i)].width = w
     last = SITE_MEMO_COL
@@ -309,10 +305,10 @@ def sheet_sites(wb):
                        '문 닫은 사업장은 지우지 말고 운영을 "아니오"로. 그 사업장이 안 내는 양식은 "아니오".', last)
     ws.row_dimensions[2].height = 30
     box(ws, 3, 7, 3, 6 + len(REQ), '필수 양식 (아니오 = 이 사업장은 안 냄 → 제출현황에 —)', f=font(8.5, True, MUTED), bg=TINT, al=CENTER)
-    heads = ['코드', '사업장명', '담당자', '연락처', '이메일', '운영'] + REQ + ['메모']
+    heads = ['코드', '사업장명', '담당자', '연락처', '이메일', '운영'] + [REQ_NAME[k] for k in REQ] + ['메모']
     for i, h in enumerate(heads, 1):
-        head_cell(ws, SITE_HDR, i, h, size=9)
-    ws.row_dimensions[SITE_HDR].height = 22
+        head_cell(ws, SITE_HDR, i, h, size=8.5)
+    ws.row_dimensions[SITE_HDR].height = 30
     for k in range(N_SITES):
         r = SITE_TOP + k
         ex = EXAMPLES[k] if k < len(EXAMPLES) else (None,) * 5
@@ -345,12 +341,14 @@ def sheet_calc(wb):
     ws['A1'] = '제출현황용 개수(숨김). 0 = 없음, 1 = 작성중, 2 = 제출. 고치지 마세요.'
     ws['A1'].font = font(9, color=MUTED)
     ws['A2'], ws['B2'], ws['C2'], ws['D2'] = '점검', f'=COUNTIFS({R("구분")},"오류")', None, None
-    ws['A3'], ws['B3'], ws['C3'], ws['D3'] = '', '못 읽은 파일', '목록에 없는 코드', '기준일 빈 문서'
+    ws['A3'], ws['B3'], ws['C3'], ws['D3'], ws['E3'] = '', '못 읽은 파일', '목록에 없는 코드', '달을 안 적은 파일', '같은 달 파일이 2개 이상'
     for d in DUE:
         ws[f'{BOARD_COL[d["col"]]}{BOARD_TOP - 1}'] = d['col']
     ws[f'{BOARD_COL["F07일수"]}{BOARD_TOP - 1}'] = 'F07일수'
-    cnt_col = L(X_COL(BOARD_LAST) + 1)          # 사업장별 META 수(목록에 없는 코드 찾기)
-    ws[f'{cnt_col}{BOARD_TOP - 1}'] = 'META'
+    cnt_col = L(X_COL(BOARD_LAST) + 1)          # 사업장별 파일(표지) 수 — 목록에 없는 코드 찾기
+    ws[f'{cnt_col}{BOARD_TOP - 1}'] = '파일'
+    dup_col = L(X_COL(BOARD_LAST) + 2)          # 기준 달 파일이 2개 이상인 사업장(받은 파일을 이름 바꿔 또 넣은 경우)
+    ws[f'{dup_col}{BOARD_TOP - 1}'] = '중복'
     for k in range(N_SITES):
         r = BOARD_TOP + k
         s = SITE_TOP + k
@@ -359,23 +357,20 @@ def sheet_calc(wb):
         for d in DUE:
             base = (f'{R("구분")},"META",{R("양식")},"{d["form"]}",{R("사업장코드")},{a},'
                     f'{R("기간")},{d["key"] if d["col"] != "F06" else "기준월키"}&"*"')
-            if d['col'] == 'F08B':
-                # 쓰지 않은 분기도 META 줄이 있다 → 실사일(기준일)이 적힌 것만 제출. 품목만 적었으면 작성중.
-                draft = (f'{R("구분")},"표",{R("양식")},"F08B",{R("사업장코드")},{a},{R("기간")},기준분기키&"*",'
-                         f'{R("항목코드")},"sec_stock.name",{R("값")},"?*"')
-                f = f'=IF({a}="","",IF(COUNTIFS({base},{R("기준일")},"?*")>0,2,IF(COUNTIFS({draft})>0,1,0)))'
-            else:
-                f = f'=IF({a}="","",IF(COUNTIFS({base},{R("상태")},"제출")>0,2,IF(COUNTIFS({base})>0,1,0)))'
+            f = f'=IF({a}="","",IF(COUNTIFS({base},{R("상태")},"제출")>0,2,IF(COUNTIFS({base})>0,1,0)))'
             ws[f'{BOARD_COL[d["col"]]}{r}'] = f
         # F07 입력 일수 = 요약 줄 checkedCount(근무조별 점검한 날 수). 주간 것, 없으면 야간 것(= 둘 중 큰 값)
         dbase = (f'{R("값")},{R("양식")},"F07",{R("사업장코드")},{a},{R("기간")},기준월키&"*",{R("구분")},"요약",'
                  f'{R("항목코드")},"checkedCount",{R("비고")}')
         ws[f'{BOARD_COL["F07일수"]}{r}'] = (
             f'=IF({a}="","",IF(SUMIFS({dbase},"주간")>0,SUMIFS({dbase},"주간"),SUMIFS({dbase},"야간")))')
-        ws[f'{cnt_col}{r}'] = f'=IF({a}="",0,COUNTIFS({R("구분")},"META",{R("양식")},"?*",{R("사업장코드")},{a}))'
-    ws['C2'] = (f'=MAX(0,COUNTIFS({R("구분")},"META",{R("양식")},"?*")-SUM({cnt_col}{BOARD_TOP}:{cnt_col}{BOARD_BOT}))')
-    nodate = f'{R("구분")},"META",{R("양식")},"?*",{R("양식")},"<>F08B"'
-    ws['D2'] = f'=COUNTIFS({nodate})-COUNTIFS({nodate},{R("기준일")},"?*")'
+        cover = f'{R("구분")},"META",{R("양식")},"표지",{R("사업장코드")},{a}'
+        ws[f'{cnt_col}{r}'] = f'=IF({a}="",0,COUNTIFS({cover}))'
+        ws[f'{dup_col}{r}'] = f'=IF({a}="",0,MAX(0,COUNTIFS({cover},{R("기간")},기준월키&"*")-1))'
+    cover = f'{R("구분")},"META",{R("양식")},"표지"'
+    ws['C2'] = f'=MAX(0,COUNTIFS({cover})-SUM({cnt_col}{BOARD_TOP}:{cnt_col}{BOARD_BOT}))'
+    ws['D2'] = f'=COUNTIFS({cover})-COUNTIFS({cover},{R("기준일")},"?*")'
+    ws['E2'] = f'=SUM({dup_col}{BOARD_TOP}:{dup_col}{BOARD_BOT})'
     protect(ws)
     return ws
 
@@ -385,9 +380,9 @@ def sheet_board(wb):
     ws = wb.create_sheet('제출현황')
     ws.sheet_properties.tabColor = '1E6B3A'
     page(ws, title_rows=f'4:{BOARD_TOP - 1}')
-    widths = {'A': 7, 'B': 17, 'C': 8, 'D': 12.5}
+    widths = {'A': 7, 'B': 17, 'C': 8, 'D': 14.5}
     for col in STATUS_COLS:
-        widths[col] = 9.2
+        widths[col] = 9.4
     widths[BOARD_COL['F07일수']] = 8.5
     widths[RATE_COL] = 8
     widths[MISS_COL] = 7
@@ -400,9 +395,9 @@ def sheet_board(wb):
         f=font(9, color=MUTED), border=False, al=Alignment(vertical='center'))
     # 자료 점검(오른쪽 위)
     chk = box(ws, 1, 9, 2, last_i,
-              '=IF(계산!$B$2+계산!$C$2+계산!$D$2=0,"자료 점검: 이상 없음","자료 점검 — 못 읽은 파일 "&계산!$B$2&" · 목록에 없는 사업장코드 "&계산!$C$2&" · 기준일 빈 문서 "&계산!$D$2&"  → \'원본\' 시트에서 필터로 확인")',
+              '=IF(계산!$B$2+계산!$C$2+계산!$D$2+계산!$E$2=0,"자료 점검: 이상 없음","자료 점검 — "&IF(계산!$B$2>0,"못 읽은 파일 "&계산!$B$2&"개  ","")&IF(계산!$C$2>0,"목록에 없는 사업장코드 "&계산!$C$2&"개  ","")&IF(계산!$D$2>0,"달을 안 적은 파일 "&계산!$D$2&"개  ","")&IF(계산!$E$2>0,"이달 파일이 2개인 사업장 "&계산!$E$2&"곳  ","")&"→ \'원본\' 시트에서 확인")',
               f=font(9, True, '1E6B3A'), al=Alignment(vertical='center', wrap_text=True, indent=1), bg='F3F8F4')
-    ws.conditional_formatting.add('I1:I2', FormulaRule(formula=['LEFT($I$1,9)<>"자료 점검: "'], fill=fill('FDE3E1'), font=Font(name=X.FONT, color='C8281D', bold=True)))
+    ws.conditional_formatting.add('I1:I2', FormulaRule(formula=['LEFT($I$1,6)<>"자료 점검:"'], fill=fill('FDE3E1'), font=Font(name=X.FONT, color='C8281D', bold=True)))
     # 범례
     c = 1
     legend = [('제출', '제출'), ('작성중', '작성중 — 상태를 "제출"로 안 바꾸고 보냄'), ('미제출', '미제출 — 마감 지남'),
@@ -423,9 +418,12 @@ def sheet_board(wb):
         due = (f'IF(폭염시즌<>"예","시즌 아님",' if d['col'] == 'F06' else '') + \
               f'"마감 "&MONTH({d["due"]})&"/"&DAY({d["due"]})' + (')' if d['col'] == 'F06' else '')
         head_cell(ws, 5, ci, '=' + due, size=8, bg='DDE1EF', color=NAVY)
+        if d['col'] == '표지':
+            for rr, bg in ((4, '1E6B3A'), (5, 'D5EADB')):
+                ws.cell(rr, ci).fill = fill(bg)
         if d['col'] == 'F07':
             dc = X_COL(BOARD_COL['F07일수'])
-            head_cell(ws, 4, dc, '="F07 입력 일수"&CHAR(10)&"기대 "&일일점검분모&"일"', size=8.5)
+            head_cell(ws, 4, dc, '="입력 일수"&CHAR(10)&"기대 "&일일점검분모&"일"', size=8.5)
             head_cell(ws, 5, dc, '점검한 날', size=8, bg='DDE1EF', color=NAVY)
     head_cell(ws, 4, X_COL(RATE_COL), '사업장\n제출률', size=8.5)
     head_cell(ws, 5, X_COL(RATE_COL), '대상 중', size=8, bg='DDE1EF', color=NAVY)
@@ -460,8 +458,8 @@ def sheet_board(wb):
                       color=INK if i == 2 else MUTED, al=None if i == 2 else CENTER)
         for d in DUE:
             col = BOARD_COL[d['col']]
-            req = REQ_COL[d.get('req', d['col'])]
-            cond = f'OR(사업장!$F{s}="아니오",사업장!${req}{s}="아니오"' + (',폭염시즌<>"예"' if d['col'] == 'F06' else '') + ')'
+            req = REQ_COL.get(d['col'])
+            cond = f'OR(사업장!$F{s}="아니오"' + (f',사업장!${req}{s}="아니오"' if req else '') + (',폭염시즌<>"예"' if d['col'] == 'F06' else '') + ')'
             f = (f'=IF({a}="","",IF({cond},"—",CHOOSE(계산!{col}{r}+1,IF(오늘<={d["due"]},"마감 전","미제출"),"작성중","제출")))')
             body_cell(ws, r, X_COL(col), f, size=9, al=CENTER)
         dcol = BOARD_COL['F07일수']
@@ -473,7 +471,7 @@ def sheet_board(wb):
                   size=9.5, bold=True, al=CENTER, fmt='0%')
         body_cell(ws, r, X_COL(MISS_COL), f'=IF({a}="","",COUNTIF({rg},"미제출"))', size=9.5, bold=True, al=CENTER)
         ws.row_dimensions[r].height = 19
-    status_colors(ws, f'{FIRST_ST}{top}:{LAST_ST}{bot}')
+    status_colors(ws, f'E{top}:{LAST_ST}{bot}')
     dcol = BOARD_COL['F07일수']
     ws.conditional_formatting.add(f'{dcol}{top}:{dcol}{bot}', FormulaRule(
         formula=[f'AND({dcol}{top}<>"",IFERROR(VALUE(LEFT({dcol}{top},FIND("/",{dcol}{top})-1)),0)<일일점검분모)'],
@@ -492,7 +490,7 @@ def sheet_actions(wb):
     ws = wb.create_sheet('조치현황')
     ws.sheet_properties.tabColor = RED
     page(ws, title_rows=f'{ACT_HDR}:{ACT_HDR}')
-    widths = [9, 15, 6.5, 10.5, 14, 30, 6, 6.5, 10.5, 22, 20, 10.5, 9, 7, 24]
+    widths = [9, 16, 13, 10.5, 9, 32, 6, 6.5, 10.5, 24, 20, 10.5, 9, 7, 20]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[L(i)].width = w
     box(ws, 1, 1, 1, 9, '조치 현황 — 주의·불량 항목', f=font(16, True, INK), border=False, al=Alignment(vertical='center'))
@@ -515,13 +513,12 @@ def sheet_actions(wb):
     def tot(extra=''):
         return '+'.join(f'COUNTIFS({R("구분")},"{g}",{R("판정")},"{j}"{extra})' for g in ('점검', '조치') for j in ('주의', '불량'))
     done = tot(f',{R("조치완료일")},"?*"')
-    box(ws, 2, 13, 2, 15, '원본 기준(쿼리 없이도)', f=font(8.5, True, MUTED), bg=TINT, al=CENTER)
+    box(ws, 2, 13, 2, 15, '원본 시트에서 바로 센 수', f=font(8.5, True, MUTED), bg=TINT, al=CENTER)
     box(ws, 3, 13, 3, 15, f'="주의·불량 "&({tot()})&" · 완료일 없음 "&(({tot()})-({done}))',
         f=font(9.5, True, NAVY), bg=TINT, al=CENTER)
     ws.row_dimensions[2].height = 17
     ws.row_dimensions[3].height = 30
-    box(ws, 4, 1, 4, 15, "아래 표는 파워 쿼리 '조치'가 채웁니다(데이터 > 모두 새로 고침). 처음 한 번 '사용법' 대로 이 시트 A5 에 붙입니다. "
-                         "붙여 넣기 방식이면 '원본' 시트에서 필터(구분 = 점검·조치, 판정 = 주의·불량)로 봅니다.",
+    box(ws, 4, 1, 4, 15, "사업장이 주의·불량으로 적은 것이 여기에 모입니다(데이터 > 모두 새로 고침). 기한경과부터 연락하면 됩니다. 사업장이 완료일을 적어 다시 보내면 완료로 바뀝니다.",
         f=font(8.5, color=MUTED), border=False, al=Alignment(vertical='center', wrap_text=True))
     ws.row_dimensions[4].height = 26
     for i, h in enumerate(ACT_COLS, 1):
@@ -542,14 +539,14 @@ def sheet_actions(wb):
 
 # ---------------------------------------------------------------- 요약
 METRICS = [
-    ('받은 문서', 'docs', '받은 파일의 문서 수(META 줄). 날짜 = 문서의 기준일'),
-    ('재해·사고 (F04)', 'F04', ''),
-    ('아차·제안 (F02)', 'F02', ''),
-    ('수칙 위반 (F05)', 'F05', ''),
-    ('작업중지 (F10)', 'F10', ''),
-    ('작업허가 (N3)', 'N3', ''),
-    ('교육 실시 (N1)', 'N1', '교육일 기준'),
-    ('훈련 실시 (N2)', 'N2', '훈련일 기준'),
+    ('받은 양식', 'docs', '사업장이 쓴 양식 수. 날짜 = 양식에 적은 날짜'),
+    ('재해·사고', 'F04', ''),
+    ('아차·제안', 'F02', ''),
+    ('수칙 위반', 'F05', ''),
+    ('작업중지', 'F10', ''),
+    ('작업허가', 'N3', ''),
+    ('교육 실시', 'N1', '교육일 기준'),
+    ('훈련 실시', 'N2', '훈련일 기준'),
     ('주의·불량 항목', 'warn', '점검표·이상 기록의 주의·불량'),
     ('미완료 조치', 'open', '주의·불량 중 조치완료일 없음'),
 ]
@@ -561,7 +558,7 @@ def metric_formula(kind, dk, site=None, warn_ref=None):
     s = f',{R("사업장코드")},{site}' if site else ''
     when = f'{R("기준일")},{dk}&"*"'
     if kind == 'docs':
-        return f'COUNTIFS({R("구분")},"META",{when}{s})'
+        return f'COUNTIFS({R("구분")},"META",{R("양식")},"<>표지",{when}{s})'
     if kind in ('F04', 'F02', 'F05', 'F10', 'N3'):
         return f'COUNTIFS({R("구분")},"META",{R("양식")},"{kind}",{when}{s})'
     if kind in ('N1', 'N2'):
@@ -678,7 +675,7 @@ def sheet_guide(wb, queries):
     ws['B1'] = '본사 취합관리 — 사용법'
     ws['B1'].font = font(17, True)
     ws.row_dimensions[1].height = 30
-    ws['B2'] = (f'HDS(주) 안전경영지원실 · 양식 {X.VERSION} · 사업장 엑셀 양식(16종)의 맨 뒤 \'취합\' 표를 모아 봅니다.')
+    ws['B2'] = (f'HDS(주) 안전경영지원실 · 양식 {X.VERSION} · 사업장이 보낸 파일(예: S001_2026-11.xlsx)을 모아 한눈에 봅니다.')
     ws['B2'].font = font(9, color=MUTED)
 
     # 코드 위치를 먼저 정한다(본문에서 범위를 말하려고)
@@ -711,9 +708,7 @@ def sheet_guide(wb, queries):
     r = code_top
     for q in queries:
         a, b = ranges[q]
-        opt = '(선택) ' if q not in ('원본', '조치') else ''
-        load = ' · 로드는 "연결만 만들기"' if opt else ''
-        c = ws.cell(r, 2, f'{opt}[{q} 코드] — {rng[q]} 를 선택해 복사(Ctrl+C) → 고급 편집기에 붙여 넣기. 쿼리 이름은 "{q}"{load}')
+        c = ws.cell(r, 2, f'[{q} 코드] — {rng[q]} 를 선택해 복사(Ctrl+C) → 고급 편집기에 붙여 넣기. 이름은 {q}')
         c.font = font(11, True, 'FFFFFF')
         c.fill = fill(NAVY)
         c.alignment = Alignment(vertical='center', indent=1)
@@ -725,51 +720,35 @@ def sheet_guide(wb, queries):
             cc.alignment = Alignment(vertical='center', wrap_text=False)
             ws.row_dimensions[a + i].height = 14
         r = b + 2
-    ws.sheet_view.zoomScale = 100
+    ws.print_area = f'A1:B{code_top - 1}'
     return ws
 
 
 def guide_text(rng_src, rng_act):
     return [
-        '# 이 파일이 하는 일',
-        '사업장에서 받은 엑셀 파일을 폴더 하나에 모아 두고 [데이터 > 모두 새로 고침] 을 누르면, 모든 파일의 \'취합\' 표가 \'원본\' 시트에 모이고 '
-        '제출현황·조치현황·요약이 저절로 바뀝니다. 흰 칸만 손으로 고치고, 나머지는 수식이니 그대로 둡니다.',
-        '# 처음 한 번만 (10분)',
-        '1. 받은 파일을 모을 폴더를 만듭니다. 예: C:\\HDS취합\\2026  (해마다 새 폴더를 쓰면 새로 고침이 빨라집니다)',
-        '2. \'설정\' 시트의 [취합 폴더] 칸에 그 폴더 경로를 적습니다. 탐색기 주소창을 눌러 복사한 뒤 붙여 넣으면 정확합니다.',
-        '3. \'사업장\' 시트에 사업장 코드·이름·담당자를 적습니다. 코드는 사업장에 알려 준 코드(S001 …)와 똑같아야 합니다. 그 사업장이 안 내는 양식은 "아니오".',
-        '4. 개인 정보 수준: 데이터 > 데이터 가져오기 > 쿼리 옵션 > (왼쪽) 현재 통합 문서 > 개인 정보 > "개인 정보 수준 무시…" 를 고르고 확인. '
-        '(안 하면 "방화벽(Formula.Firewall)" 오류나 개인 정보 수준을 묻는 노란 줄이 나올 수 있습니다. 노란 줄이 나오면 [계속] → 둘 다 "조직" → 저장.)',
-        f'5. 쿼리 \'원본\' 만들기: 데이터 > 데이터 가져오기 > 기타 원본에서 > 빈 쿼리 → 편집기의 홈 > 고급 편집기 → 안의 글을 모두 지우고, '
-        f'이 시트 아래 [원본 코드] 칸({rng_src})을 선택해 복사(Ctrl+C)한 뒤 붙여 넣기(Ctrl+V) → 완료.',
-        '6. 오른쪽 \'쿼리 설정\'의 이름(쿼리1)을 원본 으로 바꿉니다. 이름이 정확히 \'원본\' 이어야 두 번째 쿼리가 찾습니다.',
-        '7. 홈 > 닫기 및 로드 ▼ > 닫기 및 다음으로 로드 → "표", "기존 워크시트" 를 고르고 칸에 =원본!$A$1 → 확인. \'원본\' 시트에 자료가 들어옵니다.',
-        f'8. 쿼리 \'조치\' 만들기: 5~7을 한 번 더. [조치 코드]({rng_act})를 붙여 넣고, 이름은 조치, 넣을 곳은 =조치현황!$A$5.',
-        '9. 저장합니다(.xlsx 그대로). 다음부터는 아래 \'매번 하는 일\'만 하면 됩니다.',
-        '# 매번 하는 일',
-        '1. 사업장에서 받은 파일을 이름 그대로 취합 폴더에 저장합니다. 같은 이름이면 덮어쓰기 — 수정본이 예전 것을 대신합니다.',
-        '2. 이 파일을 열고 데이터 > 모두 새로 고침. 파일이 많으면 몇 분 걸립니다. 받은 파일은 엑셀에서 닫아 둡니다(열려 있으면 못 읽을 수 있음).',
-        '3. \'제출현황\': 초록 제출 · 노랑 작성중(상태를 "제출"로 안 바꾸고 보냄) · 빨강 미제출(마감 지남) · 회색 마감 전 · — 해당없음. '
-        '오른쪽 위 \'자료 점검\'이 빨가면 \'원본\' 시트에서 필터로 찾습니다(구분 = 오류 → 못 읽은 파일, 구분 = META → 사업장코드 확인).',
-        '4. \'조치현황\': 기한경과(빨강)부터 사업장에 연락합니다. 조치가 끝나면 사업장이 자기 파일의 조치 내용·완료일을 채워 같은 이름으로 다시 보냅니다.',
-        '5. \'요약\': 월별·사업장별 숫자를 보고서에 씁니다.',
-        '6. 달이 바뀌면 \'설정\'의 기준 연월을 바꿉니다(보통 지난달). 분기·반기·연도 칸은 저절로 따라갑니다.',
-        '# 파워 쿼리를 못 쓸 때 (붙여 넣기)',
-        '1. 사업장 파일을 열고 맨 뒤 회색 탭 \'취합\' 으로 갑니다. 보호구 관리대장(08)은 \'취합_F08A\' ~ \'취합_F08C\' 6개를 모두 합니다.',
-        '2. 표 머리의 \'구분\' ▼ 필터에서 "일별"과 "(필드 값 없음)"을 끕니다(일일점검은 날짜별 줄이 수천 줄이라 빼고, 수는 요약 줄로 셉니다). '
-        '그다음 표 안 아무 칸을 누르고 Ctrl+A(표 내용만 선택) → Ctrl+C. 필터로 숨긴 줄은 복사되지 않습니다.',
-        '3. 이 파일 \'원본\' 시트 A열의 첫 빈 칸을 누르고 홈 > 붙여넣기 ▼ > 값(123). 반드시 "값"으로 — 그냥 붙여 넣으면 다른 파일을 가리키는 수식이 들어옵니다.',
-        '4. 같은 문서를 다시 붙일 때는 예전 줄을 먼저 지웁니다(문서키 열 필터 → 줄 삭제). 파일명 열(S)은 비워도 됩니다.',
-        '5. 제출현황·요약은 그대로 돌아갑니다. 조치현황 목록(기한경과 판정)은 파워 쿼리에서만 나오므로 \'원본\'에서 필터(구분 = 점검·조치, 판정 = 주의·불량)로 봅니다.',
-        '6. 나중에 파워 쿼리를 붙이면 붙여 넣은 줄은 모두 지우고 시작합니다.',
+        '# 매달 하는 일은 이것뿐입니다',
+        '1. 사업장에서 받은 파일을 폴더 하나에 저장합니다. 이름은 그대로(예: S001_2026-11.xlsx). 다시 받은 파일은 덮어씁니다.',
+        '2. 이 파일을 열고 [데이터 > 모두 새로 고침]을 누릅니다. 받은 파일은 닫아 둡니다.',
+        '3. \'설정\' 시트의 기준 연월을 보고 싶은 달로 바꿉니다. 보통 지난달입니다.',
+        '4. \'제출현황\'에서 빨간 칸(미제출)을 보고 연락합니다. \'조치현황\'에서는 기한경과부터 봅니다. \'요약\'은 보고서에 옮겨 적을 숫자입니다.',
+        '# 색깔 뜻 (제출현황)',
+        '초록 = 제출   ·   노랑 = 보냈지만 아직 \'작성중\'   ·   빨강 = 마감이 지났는데 안 옴   ·   회색 = 아직 마감 전   ·   — = 이 사업장은 안 내는 양식',
+        '맨 위 \'자료 점검\'이 빨가면 못 읽은 파일이나 코드가 틀린 파일이 있다는 뜻입니다. \'원본\' 시트의 파일명 열에서 찾습니다.',
+        '# 처음 한 번만 하는 준비 (10분, 윈도우용 엑셀 2016 이상)',
+        '1. 받은 파일을 모을 폴더를 만듭니다. 예: C:\\HDS취합\\2026',
+        '2. \'설정\' 시트의 [취합 폴더] 칸에 그 폴더 주소를 붙여 넣습니다. 탐색기 맨 위 주소창을 누르면 복사할 수 있습니다.',
+        '3. \'사업장\' 시트에 코드·이름·담당자를 적습니다. 코드는 사업장에 알려 준 것(S001 …)과 똑같이. 안 내는 양식은 "아니오"로 바꿉니다.',
+        '4. [데이터 > 데이터 가져오기 > 쿼리 옵션 > 현재 통합 문서의 개인 정보]에서 "개인 정보 수준 무시"를 고르고 확인.',
+        f'5. [데이터 > 데이터 가져오기 > 기타 원본에서 > 빈 쿼리]를 누릅니다. 새 창에서 [홈 > 고급 편집기]를 열어 안의 글을 모두 지우고, 이 시트 아래 [원본 코드] 칸({rng_src})을 복사해 붙여 넣은 뒤 완료.',
+        '6. 새 창 오른쪽의 이름 칸(쿼리1)을 원본 으로 바꿉니다. 이름이 꼭 \'원본\'이어야 합니다.',
+        '7. [홈 > 닫기 및 로드 ▼ > 닫기 및 다음으로 로드]를 누르고 "표"와 "기존 워크시트"를 고른 뒤, 칸에 =원본!$A$1 을 적고 확인.',
+        f'8. 5~7번을 한 번 더 합니다. 이번에는 [조치 코드]({rng_act})를 붙여 넣고, 이름은 조치, 넣을 곳은 =조치현황!$A$5 입니다.',
+        '9. 저장합니다. 이제부터는 맨 위 \'매달 하는 일\'만 하면 됩니다.',
         '# 알아 둘 것',
-        '• 집계 수식은 \'원본\' 의 열 전체를 셉니다. 자료가 늘어도 수식을 고칠 일이 없습니다. \'원본\'의 열 순서·머리 이름은 바꾸지 마세요.',
-        '• \'원본\' 에는 빈 줄과 일일점검(F07)의 날짜별 줄(구분 = 일별)을 싣지 않습니다. 일일점검은 파일마다 있는 요약 줄(점검한 날 수 등)과 이상·조치 기록 줄로 셉니다. '
-        '날짜별 줄이 꼭 필요하면 맨 아래 (선택) [일일점검_일별 코드] 를 같은 방법으로 만들되, 닫기 및 다음으로 로드에서 "연결만 만들기"를 고릅니다.',
-        '• 폴더의 하위 폴더까지 읽습니다. 버릴 파일은 폴더 밖으로 옮깁니다. 이름이 ~$ 로 시작하는 임시 파일과 \'본사_취합관리\' 파일은 읽지 않습니다.',
-        '• 사업장 줄을 늘리려면 \'사업장\' 시트 빈 줄(60줄)에 적습니다. 문 닫은 사업장은 지우지 말고 운영을 "아니오"로.',
-        '• 마감 날짜 규칙은 \'설정\' 시트 아래 표의 "여유(일)" 로 바꿉니다.',
-        '• 쿼리 코드는 excel 폴더의 hq_query.m 에도 있습니다(메모장으로 열어 해당 부분만 복사해도 됩니다).',
+        '• 해가 바뀌면 새 폴더(예: C:\\HDS취합\\2027)를 만들고 \'설정\'의 폴더 주소만 바꿉니다.',
+        '• 사업장이 늘면 \'사업장\' 시트의 빈 줄에 적습니다. 문 닫은 사업장은 지우지 말고 운영을 "아니오"로 바꿉니다.',
+        '• 마감 날짜는 \'설정\' 시트 아래 표의 "여유(일)"에서 바꿉니다. 지금은 모두 다음 달 5일입니다.',
+        '• \'원본\' 시트의 줄·칸은 손으로 고치지 않습니다. 새로 고침 때마다 다시 만들어집니다.',
     ]
 
 

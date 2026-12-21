@@ -540,7 +540,7 @@ class Sheet:
     def checklist(self, sec, collect=None, scale=None):
         ws, n = self.ws, self.ncols
         scale = scale or sec.get('scale') or JUDGE
-        cols = [('코드', 1), ('점검 항목', 5), ('판정', 1), ('비고 (주의·불량이면 꼭)', 2), ('조치 내용', 2), ('완료일', 1)]
+        cols = [('코드', 1), ('점검 항목', 5), ('판정', 1), ('비고 (문제 내용)', 2), ('조치 내용', 2), ('완료일', 1)]
         if n != GRID:
             raise ValueError('점검표는 12칸 시트에서만')
         c = 1

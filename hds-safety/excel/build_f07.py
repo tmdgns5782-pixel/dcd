@@ -435,7 +435,7 @@ def ledger_sheet(wb, ws, shift, form, rows, lists, src=None):
                     t += '\n시행한 번호를 쉼표로(예: 1,3): ' + '  '.join(f'{i} {o}' for i, o in enumerate(row['options'], 1))
                 cond = fl.get('showIf')
                 if cond:
-                    t += f"\n※ {cond.get('field')} 이(가) {'/'.join(map(str, cond.get('in') or []))} 인 날만 씁니다."
+                    t += f"\n※ '{FIELD_SHORT.get(cond.get('field'), '위 칸')}'이(가) {', '.join(map(str, cond.get('in') or []))}인 날만 씁니다."
                 lc.comment = tip(t)
             elif k == 'calc':
                 lc.comment = tip(row['full'] + ' — 자동 계산 칸입니다.')
