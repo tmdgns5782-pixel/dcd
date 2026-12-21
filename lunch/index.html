@@ -57,11 +57,14 @@ form.card{display:grid;gap:12px}
 </form>
 <div class="notes sub">
 <p>메뉴, 가격, 주차는 12월 22일 아침 온라인 후기 기준이라 실제와 다를 수 있습니다. 8명 예약과 주차 지원은 매장에 전화로 확인해 주세요.</p>
-<p>로그인 없이 누구나 보고 투표할 수 있습니다. 입력한 이름과 표는 공개 메시지 서비스 ntfy.sh에 약 12시간 저장되니, 공개해도 되는 이름만 적어 주세요.</p>
+<p>로그인 없이 누구나 보고 투표할 수 있습니다. 입력한 이름과 표는 공개 메시지 서버(HiveMQ, EMQX)에 저장되어 누구나 볼 수 있으니, 공개해도 되는 이름만 적어 주세요.</p>
 </div>
 </main>
+<script src="mqtt.min.js"></script>
 <script>
-const TOPIC='https://ntfy.sh/lunch-1222-gwangan-k7q2vx9m';
+// 공개 MQTT 브로커 두 곳에 보관(retain) 메시지로 저장하고, 읽을 때 최신 것을 합칩니다.
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const TOPIC='lunch-1222-gwangan-k7q2vx9m';
 const DEADLINE=Date.parse('2026-12-22T09:00:00+09:00');
 const BASE=[
 {id:'cicione',name:'치초네',kind:'이탈리안',menu:'화덕피자, 파스타',park:'광안 민영주차장 지원 (지원 시간은 확인 필요)',addr:'광안로21번가길 11-1',hours:'11:30~21:30, 평일 15:00~17:00 휴식',map:'720272576'},
@@ -72,19 +75,19 @@ const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const norm=s=>String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');
 const key=s=>norm(s).replace(/ /g,'').toLowerCase();
-const seen=new Set();let events=[],online=false,busy=false,msg='';
+const store=new Map();let online=false,busy=false,msg='';
 try{$('name').value=localStorage.getItem('lunchName')||''}catch{}
 
 function state(){
   const places=BASE.map(p=>({...p})),votes=new Map();
-  for(const e of events){
+  for(const e of [...store.values()].sort((a,b)=>(a.t>b.t)-(a.t<b.t)||a.ts-b.ts)){
     if(e.t==='add'){
       const n=norm(e.name).slice(0,30);
       if(n&&places.length<30&&!places.some(p=>key(p.name)===key(n)))
         places.push({id:'x:'+key(n),name:n,kind:'추천',menu:norm(e.menu).slice(0,60),park:norm(e.park).slice(0,60)});
     }else if(e.t==='vote'){
       const who=norm(e.who).slice(0,12);
-      if(who&&places.some(p=>p.id===e.id))votes.set(key(who),{who,id:e.id,late:e.time*1000>=DEADLINE});
+      if(who&&places.some(p=>p.id===e.id))votes.set(key(who),{who,id:e.id,late:e.ts>=DEADLINE});
     }
   }
   return{places,votes:[...votes.values()]};
@@ -103,7 +106,7 @@ function render(){
     const dl=el('dl');
     for(const[k,v]of[['대표 메뉴',p.menu],['주차',p.park],['위치',p.addr],['영업',p.hours]])if(v)dl.append(el('dt','',k),el('dd','',v));
     const f=el('div','foot'),b=el('button','',mine?'내 선택':'투표하기');
-    b.dataset.id=p.id;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label',`${p.name} ${mine?'내 선택':'투표하기'}`);b.disabled=busy;b.onclick=()=>vote(p.id);
+    b.dataset.id=p.id;b.setAttribute('aria-pressed',!!mine);b.setAttribute('aria-label',`${p.name} ${mine?'내 선택':'투표하기'}`);b.disabled=busy||!online;b.onclick=()=>vote(p.id);
     const links=el('span'),nav=(t,u)=>{const a=el('a','',t);a.href=u;a.target='_blank';a.rel='noopener';return a};
     links.append(nav('네이버 검색','https://search.naver.com/search.naver?query='+encodeURIComponent('광안리 '+p.name)));
     if(p.map)links.append(' · ',nav('카카오맵','https://place.map.kakao.com/'+p.map));
@@ -111,15 +114,25 @@ function render(){
     c.append(h,bar,el('p','sub',vs.map(v=>v.who+(v.late?'(마감 후)':'')).join(', ')||'아직 표가 없습니다'),dl,f);return c}));
   if(active)[...document.querySelectorAll('[data-id]')].find(b=>b.dataset.id===active)?.focus({preventScroll:true});
 }
-function take(m){
-  if(m.event!=='message'||seen.has(m.id))return;seen.add(m.id);
-  try{const e=JSON.parse(m.message);if(e&&typeof e==='object')events.push({...e,time:m.time})}catch{}
+function take(topic,text){
+  try{
+    const e=JSON.parse(text);
+    if(!e||!Number.isFinite(e.ts)||topic!==topicOf(e))return;
+    const old=store.get(topic);if(!old||e.ts>old.ts)store.set(topic,e);
+  }catch{}
+}
+const topicOf=e=>TOPIC+(e.t==='vote'?'/vote/'+encodeURIComponent(key(e.who)):'/add/'+encodeURIComponent(key(e.name)));
+const clients=[];
+function put(c,topic,text){
+  if(!c.connected)return Promise.reject();
+  return Promise.race([c.publishAsync(topic,text,{qos:1,retain:true}),new Promise((_,no)=>setTimeout(no,6000))]);
 }
 async function send(list){
   busy=true;msg='';render();
   try{for(const e of list){
-    const r=await fetch(TOPIC,{method:'POST',body:JSON.stringify(e)});
-    if(!r.ok)throw 0;take(await r.json());
+    const topic=topicOf(e);e.ts=Math.max(Date.now(),(store.get(topic)?.ts||0)+1);
+    const text=JSON.stringify(e);
+    await Promise.any(clients.map(c=>put(c,topic,text)));take(topic,text);
   }return true}
   catch{msg='저장하지 못했습니다. 잠시 후 다시 눌러 주세요.';return false}
   finally{busy=false;render()}
@@ -142,10 +155,14 @@ $('name').oninput=()=>{msg='';render()};
 let timer;
 function draw(){clearTimeout(timer);timer=setTimeout(render,60)}
 function connect(){
-  const es=new EventSource(TOPIC+'/sse?since=all');
-  es.onopen=()=>{online=true;draw()};
-  es.onmessage=e=>{try{take(JSON.parse(e.data))}catch{}draw()};
-  es.onerror=()=>{online=false;draw();if(es.readyState===2)setTimeout(connect,8000)};
+  for(const url of BROKERS){
+    const c=mqtt.connect(url,{reconnectPeriod:4000,connectTimeout:10000});clients.push(c);
+    const mark=()=>{online=clients.some(x=>x.ready);draw()};
+    c.on('connect',()=>c.subscribe(TOPIC+'/#',{qos:1},err=>{c.ready=!err;mark()}));
+    c.on('close',()=>{c.ready=false;mark()});
+    c.on('error',()=>{});
+    c.on('message',(t,m)=>{take(t,m.toString());draw()});
+  }
 }
 render();connect();setInterval(render,30000);
 </script>
