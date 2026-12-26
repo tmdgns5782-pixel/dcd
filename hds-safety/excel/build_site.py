@@ -3,14 +3,14 @@
 
   python3 excel/build_site.py
 
-사업장 1곳 × 1개월 = 파일 1개(S001_2026-11.xlsx). 맨 앞 '메뉴'에 사업장코드·이름·달·작성자를 한 번만 적고,
-양식 이름을 눌러 그 탭으로 간다. 안 쓴 탭은 비워 둔 채 보내도 본사 취합에 잡히지 않는다.
+사업장 1곳 × 1개월 = 파일 1개. 맨 앞 '메뉴'에 사업장명·달·작성자를 한 번만 적고, 양식 이름을 눌러 그 양식으로 간다.
+아래쪽 시트 탭은 숨겨 두었다(showSheetTabs=0) — 오가는 길은 메뉴와 '← 메뉴로' 뿐이라 파일이 한 장처럼 보인다.
+안 쓴 양식은 비워 둔 채 보내도 본사 취합에 잡히지 않는다. 같은 양식을 한 번 더 쓸 때는 빈 파일을 하나 더 쓴다.
+파일 이름은 자유. 본사 쿼리가 안에 적힌 문서키(사업장명+양식+날짜)로 겹친 문서를 걸러 최신 것만 싣는다.
 
 취합 표
-- 열은 README 의 18열 그대로. 이름은 모두 '취합'으로 시작 → 본사 쿼리가 한꺼번에 모은다.
-- 한 달에 여러 번 쓸 수 있는 양식은 표를 **그 탭 안(인쇄 범위 아래 숨긴 줄)** 에 둔다. 탭을 복사하면 표도 같이
-  복사되고(엑셀이 이름 뒤에 숫자를 붙인다), 수식에 자기 시트 이름이 없어 복사본은 자기 칸을 읽는다.
-- 대장(F07·F08A·F08C)과 표지는 숨긴 '취합' 시트에 모아 둔다.
+- 열은 README 의 18열 그대로(사업장코드 = 띄어쓰기를 뺀 사업장명). 이름은 모두 '취합'으로 시작.
+- 양식의 표는 그 시트 안(인쇄 범위 아래 숨긴 줄)에, 대장(F07·F08A·F08C)과 표지는 숨긴 '취합' 시트에 둔다.
 - 맨 위 '공통 줄'에서 쓴 양식인지(TRUE/FALSE) 정한다. 안 쓴 양식은 `구분` 이 모두 빈칸 → 본사에서 버린다.
 """
 import re
@@ -40,14 +40,15 @@ F8.NLINES = 40                      # 한 달치 대장 줄 수(지급·반납, 
 # 규칙: must = 매달 꼭 / season = 4~9월만 / q = 분기 마지막 달 / h = 반기 마지막 달 / '' = 있을 때만
 GROUPS = [
     ('매일 · 매월', '1E6B3A', [
-        ('F07', '일일점검(주간)', '일일 안전보건 점검', '매일', '하루에 한 칸씩. 야간조는 옆 탭 일일점검(야간)', 'must'),
-        ('F07L', '이상·조치 기록', '이상·조치 기록', '있을 때', '일일점검에서 △·×가 나오면 여기에 한 줄', ''),
-        ('F09', '월간보고', '월간 안전보건현황 보고', '매월', '한 달 숫자를 모아 월말에 작성', 'must'),
-        ('F06', '폭염점검', '하절기 폭염 대응 점검', '4~9월 매월', '여름철에만 씁니다', 'season'),
+        ('F07', F7.MONTH['주간'], '일일점검', '매일', '문제가 없으면 ○ 하나로 끝', 'must'),
+        ('F07N', F7.MONTH['야간'], '일일점검 — 밤 근무', '매일', '밤 근무가 있는 곳만', ''),
+        ('F07L', '이상·조치 기록', '이상·조치 기록', '있을 때', '점검에서 △·×가 나왔을 때 한 줄', ''),
+        ('F09', '월간보고', '월간 안전보건현황 보고', '매월', '한 달이 끝나면', 'must'),
+        ('F06', '폭염점검', '하절기 폭염 대응 점검', '4~9월 매월', '여름에만', 'season'),
     ]),
     ('일이 생겼을 때', RED, [
-        ('F04', '재해사고', '재해·사고 보고서', '사고 즉시', '전화 먼저, 그다음 1단계 속보만 써서 바로 보내기', ''),
-        ('F10', '작업중지', '작업중지권 행사 보고서', '행사 당일', '위험해서 작업을 멈췄을 때', ''),
+        ('F04', '재해사고', '재해·사고 보고서', '사고 즉시', '전화 먼저, 그다음 1단계만 써서 보내기', ''),
+        ('F10', '작업중지', '작업중지권 행사 보고서', '멈춘 날', '위험해서 작업을 멈췄을 때', ''),
         ('F05', '수칙위반', '안전수칙 위반 보고서', '적발 당일', '고객사 지적·자체 적발', ''),
         ('F02', '소통센터', '열린안전소통센터 보고서', '있을 때', '아차사고·위험 제보·개선 제안·의견', ''),
         ('N3', '작업허가', '사전작업 허가서', '작업 전', '고소·전기·화기·중량물·밀폐공간 작업', ''),
@@ -57,12 +58,15 @@ GROUPS = [
     ]),
     ('분기 · 반기 · 1년', NAVY, [
         ('F08B', '보호구실사', '보호구·장비 분기 보유 실사', '3·6·9·12월', '실물을 세어 적기', 'q'),
-        ('N4', '분기점검', '분기 사업장 점검표(HEC 대비)', '3·6·9·12월', '고객사 평가 항목 46개를 미리 점검', 'q'),
-        ('N1', '안전교육', '안전보건교육 계획·실시', '반기 1번 이상', '교육 1회 = 탭 1장', 'h'),
-        ('N2', '비상훈련', '비상대응훈련 계획·결과', '반기 1번 이상', '훈련 1회 = 탭 1장', 'h'),
+        ('N4', '분기점검', '분기 사업장 점검표', '3·6·9·12월', '고객사(HEC) 평가 항목을 미리 점검', 'q'),
+        ('N1', '안전교육', '안전보건교육 계획·실시', '반기 1번 이상', '교육 한 번에 한 장', 'h'),
+        ('N2', '비상훈련', '비상대응훈련 계획·결과', '반기 1번 이상', '훈련 한 번에 한 장', 'h'),
         ('F10B', '중지권점검', '작업중지권 반기 이행점검', '6·12월', '근로자가 알고 있는지 점검', 'h'),
-        ('F01', '위험성평가', '위험성평가서', '1년에 1번', '옆 탭 위험요인 평가까지 같이', ''),
+        ('F01', '위험성평가', '위험성평가서', '1년에 1번', '위험요인 표까지 같이', ''),
         ('F01B', '참여회의', '위험성평가 참여 회의록', '평가할 때', '근로자가 참여한 회의 기록', ''),
+    ]),
+    ('사진', MUTED, [
+        ('PHOTO', '사진', '사진 붙이는 곳', '있을 때', '어느 양식의 사진이든 여기에', ''),
     ]),
 ]
 # 월간보고(F09) 노란 칸: 이 파일의 다른 탭을 세어 채운다. U = 그 탭을 썼는지, V = 그 탭의 칸 값
@@ -79,6 +83,7 @@ AUTO = {
 }
 TAB = {code: tab for _, _, items in GROUPS for code, tab, *_ in items}
 SHORT = dict(TAB, F07='일일점검')
+NOT_FORM = {'F07', 'F07N', 'F07L', 'PHOTO'}      # 메뉴에는 있지만 따로 그리는 것
 TAB_COLOR = {code: color for _, color, items in GROUPS for code, *_ in items}
 
 # 머리 날짜가 따라갈 본문 날짜 칸(두 번 적지 않게). 앞의 것이 비면 뒤의 것.
@@ -86,11 +91,16 @@ DATE_FROM = {
     'F01': ['evalDate'], 'F01B': ['meetDate'], 'F02': ['foundAt'], 'F04': ['occurredAt'], 'F05': ['occurredAt'],
     'F10': ['hazardAt'], 'N1': ['eduDate', 'planDate'], 'N2': ['drillDate', 'planDate'], 'N3': ['planStart'],
 }
+# 같은 날 두 건을 파일 두 개에 나눠 써도 서로 덮지 않게, 문서키에 덧붙이는 칸
+KEY_ALSO = {'F02': ['foundAt'], 'F04': ['occurredAt'], 'F05': ['occurredAt'], 'F10': ['hazardAt'], 'N1': ['course'], 'N2': ['scenario'],
+            'N3': ['planStart', 'location']}
 DROP_HEADER = {'F09': {'reportMonth'}}      # 메뉴의 달과 겹치는 칸
 
 
 # ---------------------------------------------------------------- 메뉴 칸 주소
-M = {k: f"'{MENU}'!${c}$6" for k, c in (('site', 'A'), ('siteName', 'D'), ('month', 'H'), ('writer', 'K'))}
+M = {k: f"'{MENU}'!${c}$6" for k, c in (('siteName', 'A'), ('month', 'F'), ('writer', 'J'))}
+M['site'] = M['siteName']
+SITE_KEY = f'IF({M["siteName"]}="","이름없음",SUBSTITUTE(TRIM({M["siteName"]})," ",""))'      # 띄어쓰기가 달라도 같은 사업장
 
 
 def ref_or_blank(ref):
@@ -111,10 +121,10 @@ def back_link(ws, r=4, c1=1, c2=2):
 PARTS = []           # 취합 표마다 (구분, 판정, 조치완료일) 범위 — 월간보고의 조치 건수를 센다
 
 
-def write_table(ws, r0, name, code, title, head, rows, used=None, hidden=True):
+def write_table(ws, r0, name, code, title, head, rows, used=None, hidden=True, menu_date=True):
     """r0 = 공통 줄, r0+1 = 표 머리, 그 아래 자료. rows 는 Collector 줄. 반환: (쓴 양식 칸 주소, 끝 줄)."""
     own = f"'{ws.title}'!"
-    if not str(head['date']).startswith(f"'{MENU}'!"):      # 날짜를 빠뜨렸으면 메뉴의 달 1일로 본다(본사 집계에서 빠지지 않게)
+    if menu_date and not str(head['date']).startswith(f"'{MENU}'!"):      # 날짜를 빠뜨렸으면 메뉴의 달 1일로 본다(본사 집계에서 빠지지 않게)
         ws.cell(r0, 10, strip_(own, f'=IF(ISNUMBER({head["date"]}),{head["date"]},IF({M["month"]}="","",{M["month"]}))'))
         head = dict(head, date=f'$J${r0}', **head['by_date'](f'$J${r0}'))
     main = [r for r in rows if r['kind'] != '요약']
@@ -126,9 +136,9 @@ def write_table(ws, r0, name, code, title, head, rows, used=None, hidden=True):
     if used is None:
         used = f'COUNTIF($M${m0}:$M${m1},"?*")+COUNT($M${m0}:$M${m1})+COUNTIF($N${m0}:$N${m1},"?*")>0'
     common = {
-        3: ref_or_blank(head['site']), 4: ref_or_blank(head['siteName']), 5: f'={head["period"]}',
+        3: f'=SUBSTITUTE(TRIM({head["siteName"]})," ","")', 4: ref_or_blank(head['siteName']), 5: f'={head["period"]}',
         6: f'=IF({head["date"]}="","",TEXT({head["date"]},"yyyy-mm-dd"))', 7: ref_or_blank(head['writer']),
-        8: f'=IF({head["status"]}="","작성중",{head["status"]})', 9: f'={used}', 18: f'={head["key"]}',
+        8: '제출', 9: f'={used}', 18: f'={head["key"]}',
     }
     strip = lambda v: strip_(own, v)
     for c, v in common.items():
@@ -226,7 +236,7 @@ def form_header(sheet, form, ncol=12):
     for c1, c2, t in ((1, 6, '사업장'), (7, 9, lab), (10, ncol, '작성자')):
         box(ws, 5, c1, 5, c2, t, f=font(8.5, True, MUTED), bg=TINT)
     auto = dict(f=font(10.5, True, NAVY), bg=CALC)
-    box(ws, 6, 1, 6, 6, f'=IF({M["site"]}="","메뉴에서 사업장코드를 적어 주세요",{M["site"]}&"   "&{M["siteName"]})', **auto)
+    box(ws, 6, 1, 6, 6, f'=IF({M["siteName"]}="","메뉴에 사업장명을 먼저 적어 주세요",{M["siteName"]})', **auto)
     dc = box(ws, 6, 7, 6, 9, None, al=Alignment(horizontal='left', vertical='center'),
              **(auto if follow or kind == 'monthly' else dict(f=font(10.5, True))), lock=bool(follow or kind == 'monthly'))
     dc.number_format = 'yyyy-mm' if kind == 'monthly' else 'yyyy-mm-dd'
@@ -241,18 +251,15 @@ def form_header(sheet, form, ncol=12):
     r = 7
     due = (form.get('frequency') or {}).get('due')
     if due:
-        box(ws, r, 1, r, ncol, '언제 내나  ' + due, f=font(8.5, color=MUTED), border=False)
+        box(ws, r, 1, r, ncol, '언제 쓰나  ' + due, f=font(8.5, color=MUTED), border=False)
         ws.row_dimensions[r].height = X.row_h(X.est_lines(due, sheet.width_units(1, ncol) - 8, 8.5), 8.5, 14)
         r += 1
     sheet.r = r + 1
-    d, site = addr(ws, 6, 7), M['site']
+    d, site = addr(ws, 6, 7), M['siteName']
     keyd = X.key_part_formula('daily' if kind == 'monthly' else 'event', d)
     def by_date(x):
-        return dict(period=X.period_formula(kind, x), key=f'IF({site}="","사업장코드",{site})&"_{code}_"&' + keyd.replace(d, x))
-    return dict(site=site, siteName=M['siteName'], date=d, writer=addr(ws, 6, 10), status=STATUS_REF, by_date=by_date, **by_date(d))
-
-
-STATUS_REF = None        # menu() 에서 정한다
+        return dict(period=X.period_formula(kind, x), key=f'{SITE_KEY}&"_{code}_"&' + keyd.replace(d, x))
+    return dict(site=site, siteName=M['siteName'], date=d, writer=addr(ws, 6, 10), by_date=by_date, **by_date(d))
 
 
 def draw_form(wb, lists, code):
@@ -301,7 +308,7 @@ def draw_form(wb, lists, code):
             if len(sec['columns']) > 12:
                 wide.append((sec, rows))
                 name = sec['title'][:31]
-                sheet.note(f"→ 칸이 많아 옆 탭 '{name}' 에 적습니다. 여기를 누르면 갑니다.")
+                sheet.note(f"→ 여기를 누르면 '{name}' 표로 갑니다. 그 표에 적습니다.")
                 link(ws.cell(sheet.r - 1, 1), name)
             else:
                 if sec.get('hint'):
@@ -322,6 +329,9 @@ def draw_form(wb, lists, code):
     for sec, rows in wide:
         sh = X.wide_table_sheet(wb, lists, sec, rows, head, form, col)
         sh.ws.sheet_properties.tabColor = TAB_COLOR[code]
+        t1 = sh.ws['A1']
+        t1.value = f"← {form['title']}로      {sec['title']}"
+        link(t1, TAB[code])
         sheet.ranges.update(sh.ranges)
         lock(sh.ws, sh.r, sh.ncols)
     if pending:
@@ -336,6 +346,13 @@ def draw_form(wb, lists, code):
     end = sheet.r
     ws.print_area = f'A1:L{end}'
     lock(ws, end, 12)
+    also = ''
+    for fid in KEY_ALSO.get(code, ()):
+        ref, ty, _ = sheet.fields[fid]
+        also += f'&IF({ref}="","","_"&{f"TEXT({ref},{chr(34)}hhmm{chr(34)})" if ty == "datetime" else ref})'
+    if also:
+        base = head['by_date']
+        head['by_date'] = lambda x: dict(base(x), key=base(x)['key'] + also)
     used, _ = write_table(ws, end + 3, '취합_' + code, code, SHORT[code], head, col.rows)
     strip_own(ws)
     ws.freeze_panes = 'A5'
@@ -351,8 +368,7 @@ def fill_auto(used):
     sheet = DRAWN['F09']
     V = lambda code, fid: DRAWN[code].fields[fid][0]
     f = {k: fn(used.get, V) for k, fn in AUTO.items()}
-    f7 = [f"COUNTIFS('{t}'!${F7.DAY_L}${F07_POS['checkedCount']}:${F7.DAY_R}${F07_POS['checkedCount']},\">0\")" for t in ('일일점검(주간)', '일일점검(야간)')]
-    f['dailySubmitted'] = '=' + '+'.join(f7)
+    f['dailySubmitted'] = '=' + '+'.join(f"SUMIFS('취합'!$M${a}:$M${b},'취합'!$K${a}:$K${b},\"checkedCount\")" for a, b in F07_ROWS)
     n = lambda extra: '+'.join(
         f'COUNTIFS({i},"{kind}",{j},"{v}"{extra(q)})' for i, j, q, kinds in PARTS for kind in sorted(kinds & {'점검', '조치'}) for v in ('주의', '불량'))
     f['actsOpened'] = '=' + n(lambda q: '')
@@ -375,67 +391,48 @@ def fill_auto(used):
         cell.comment = Comment(hint.strip(), 'HDS')
     assert left == ['dailyExpected'], left
 
-# ---------------------------------------------------------------- F07 일일점검(주간·야간·기록)
-F07_POS = {}
+# ---------------------------------------------------------------- F07 일일점검(종이·월 기록·이상 조치)
+def go_link(ws, r, c1, c2, text, tab):
+    link(box(ws, r, c1, r, c2, text, f=Font(name=X.FONT, size=9, bold=True, color=NAVY, underline='single'), border=False), tab)
+
+
+F07_ROWS = []            # 취합 시트에서 일일점검 표의 (첫 줄, 끝 줄)
 
 
 def f07_tabs(wb, lists, cws, r0):
     form = X.form_def('F07')
-    rows, excluded, items = F7.ledger_spec(form)
+    items = F7.items_of(form)
     mk = F7.Lookup(lists, start=120)
-    lk = {'sym': mk.table(F7.SYM_MAP),
-          'alias': mk.table([(f"{r['id']}|{a}", o) for r in rows if r.get('type') == 'select' for a, o in r['pairs']]),
-          'kind': mk.table([(k, v) for k, v in F7.KINDS if v])}
-    day, night = wb.create_sheet('일일점검(주간)'), wb.create_sheet('일일점검(야간)')
-    info_d = F7.ledger_sheet(wb, day, '주간', form, rows, lists)
-    info_n = F7.ledger_sheet(wb, night, '야간', form, rows, lists, src=info_d['head'])
-    fname = f"'{MENU}'!{FILE_CELL}"
-    note = ('날마다 그날 칸(세로 한 줄)을 위에서 아래로 채웁니다. 야간조는 근무를 시작한 날 칸.   점검 항목: ○ 양호 · △ 주의 · × 불량 · − 해당없음, '
-            "확인 못 한 항목은 빈칸.   △·×가 나오면 '이상·조치 기록' 탭에 한 줄 적습니다.")
-    src = dict(site=M['site'], siteName=M['siteName'], month=M['month'], writer=M['writer'], status=STATUS_REF)
-    for ws in (day, night):
-        ws.sheet_properties.tabColor = TAB_COLOR['F07']
-        for key, lab, c1, c2 in F7.HEAD:
-            c = ws.cell(F7.R_HVAL, c1)
-            c.value = f'={fname}' if key == 'file' else ref_or_blank(src[key])
-            c.comment = None
-            c.font = font(10.5, True, NAVY)
-            for cc in range(c1, c2 + 1):
-                ws.cell(F7.R_HVAL, cc).fill = fill(CALC)
-                ws.cell(F7.R_HVAL, cc).protection = Protection(locked=True)
-            lab_c = ws.cell(F7.R_HLAB, c1)
-            lab_c.value = '파일 이름' if key == 'file' else lab.replace(' *', '')
-            lab_c.comment = None
-        # 머리 칸은 이제 자동 → 거기 걸린 드롭다운·날짜 검증을 뺀다
-        ws.data_validations.dataValidation = [
-            dv for dv in ws.data_validations.dataValidation
-            if not all(rg.min_row == F7.R_HVAL == rg.max_row for rg in dv.sqref.ranges)]
-        ws.cell(F7.R_NOTE, 1).value = note
-        back_link(ws)
-        lock(ws, ws.max_row, F7.C_SUM)
-    log = F7.log_sheet(wb, lists, info_d['head'], items, form)
+    lk = {'item': mk.table([(f'{no}. {short}', code) for no, code, _, _, short in items]), 'kind': mk.table([(k, v) for k, v in F7.KINDS if v])}
+    head = dict(M)
+    months = [F7.month_sheet(wb, lists, head, items, sh) for sh in F7.SHIFTS]
+    for ws in months:
+        go_link(ws, 2, 1, 2, '← 메뉴로', MENU)
+        go_link(ws, 2, 3, 9, '이상·조치 기록으로 →', F7.LOG_SHEET)
+        box(ws, 2, 11, 2, 33, '뽑아서 붙여 두고 볼펜으로 적어도 됩니다 (Ctrl+P, 가로 한 장)', f=font(9, color=MUTED), border=False)
+        lock(ws, F7.R_WHO, F7.D1 + F7.DAYS)
+    log = F7.log_sheet(wb, lists, head, items)
     lws = log[0]
-    lws.sheet_properties.tabColor = TAB_COLOR['F07']
-    t = lws['A1']
-    link(t, MENU)
-    t.value = '← 메뉴로      ' + t.value
-    lws['A2'].value = f'="사업장 "&{M["site"]}&"  "&{M["siteName"]}'
-    lws['A3'].value = ("일일점검에 △·×가 나온 항목마다 한 줄(구분 '점검 이상', 관련 항목 고르기). 사고·아차사고·특이 작업·새로운 위험·고객 요청·인수인계도 한 줄씩. "
-                       '판정을 고르면 기한이 자동으로 정해집니다(불량 = 다음 날, 주의 = 7일). 조치가 끝나면 완료일을 적습니다.')
+    go_link(lws, 2, 5, 5, '← 메뉴로', MENU)
+    go_link(lws, 2, 6, 7, '← 일일점검으로', F7.MONTH['주간'])
     lock(lws, log[3], len(F7.LOG_COLS))
+    for ws in (*months, lws):
+        ws.sheet_properties.tabColor = TAB_COLOR['F07']
     col = X.Collector()
-    F7.collect_rows(col, [('주간', day, info_d), ('야간', night, info_n)], rows, form, lk, log)
-    keep = [r for r in col.rows if r['kind'] != '일별']      # 날짜별 줄은 본사가 싣지 않는다 → 파일을 가볍게
-    grid = lambda ws, info: f"'{ws.title}'!${F7.DAY_L}${F7.R_TOP}:${F7.DAY_R}${max(info['pos'].values())}"
+    F7.collect_rows(col, lk, log)
     cnt = lambda g: f'COUNTIF({g},"?*")+COUNT({g})'
+    grid = lambda sh: f"COUNTA('{F7.MONTH[sh]}'!${F7.DL}${F7.R_ATT}:${F7.DR}${F7.R_LAST})"
     lg = f"'{F7.LOG_SHEET}'!$B${log[2]}:$G${log[3]}"
-    used = f'{cnt(grid(day, info_d))}+{cnt(grid(night, info_n))}+{cnt(lg)}>0'
-    head = dict(src, date=M['month'], period=X.period_formula('daily', M['month']),
-                key=f'IF({M["site"]}="","사업장코드",{M["site"]})&"_F07_"&' + X.key_part_formula('daily', M['month']))
-    F07_POS.update(info_d['pos'])
-    u, last = write_table(cws, r0, '취합_F07', 'F07', SHORT['F07'], head, keep, used=used, hidden=False)
-    log_used = f"{cnt(lg)}>0"
-    return u, log_used, last
+    head = dict(M, date=M['month'], period=X.period_formula('daily', M['month']),
+                key=f'{SITE_KEY}&"_F07_"&' + X.key_part_formula('daily', M['month']))
+    u, last = write_table(cws, r0, '취합_F07', 'F07', SHORT['F07'], head, col.rows, used=f'{grid("주간")}+{grid("야간")}+{cnt(lg)}>0', hidden=False)
+    F07_ROWS[:] = [(r0 + 2, last)]
+    whole = f'DAY(EOMONTH({M["month"]},0))'
+    mark = {'F07L': (f'{cnt(lg)}>0', '"작성함"')}
+    for code, sh in (('F07', '주간'), ('F07N', '야간')):
+        days = f"VALUE(SUBSTITUTE('{F7.MONTH[sh]}'!${F7.SUM}${F7.R_ALL},\"일\",\"\"))"
+        mark[code] = (f'AND({M["month"]}<>"",{days}>0)', f'IF({days}>={whole},"작성함",{whole}&"일 중 "&{days}&"일")')
+    return u, mark, last
 
 
 # ---------------------------------------------------------------- F08A·F08C 대장
@@ -473,7 +470,7 @@ def f08_ledgers(wb, lists, cws, r0):
         ws, top, bot, cmap = F8.ledger_sheet(wb, lists, TAB[code], form['title'], code, cols, H, form['approvals'], TAB_COLOR[code])
         n = len(cols) + 1
         ws['A1'].value = form['title']
-        ws['A2'].value = f'={M["site"]}&"  "&{M["siteName"]}&"   ·   "&IF({M["month"]}="","",TEXT({M["month"]},"yyyy-mm"))&"   ·   작성 "&{M["writer"]}'
+        ws['A2'].value = f'={M["siteName"]}&"   ·   "&IF({M["month"]}="","",TEXT({M["month"]},"yyyy-mm"))&"   ·   작성 "&{M["writer"]}'
         back_link(ws, 3, 1, 3)
         box(ws, 3, 4, 3, n, note, f=font(9, color=MUTED), border=False)
         cell = lambda r, cid: addr(ws, r, cmap[cid])
@@ -497,7 +494,7 @@ def f08_ledgers(wb, lists, cws, r0):
                 ws.conditional_formatting.add(rg, CellIsRule(operator='equal', formula=[f'"{v}"'], fill=fill(bg), font=Font(name=X.FONT, color=fg, bold=v != '양호')))
         lock(ws, bot, n)
         head = dict(site=M['site'], siteName=M['siteName'], date=M['month'], period=X.period_formula('daily', M['month']), writer=M['writer'],
-                    status=STATUS_REF, key=f'IF({M["site"]}="","사업장코드",{M["site"]})&"_{code}_"&' + X.key_part_formula('daily', M['month']))
+                    key=f'{SITE_KEY}&"_{code}_"&' + X.key_part_formula('daily', M['month']))
         used[code], last = write_table(cws, last + (3 if last > r0 else 0), '취합_' + code, code, SHORT[code], head, col.rows, hidden=False)
     return used, last
 
@@ -516,11 +513,11 @@ def menu_layout():
 
 
 POS, SEND = menu_layout()
-STATUS_REF = f"'{MENU}'!$A${SEND + 2}"
-FILE_CELL = f'$D${SEND + 2}'
+NAME_CELL = f'A{SEND + 2}'
+TO_CELL = f'G{SEND + 2}'
 
 
-def menu(ws, lists, used, log_used):
+def menu(ws, lists, used, mark):
     n = 12
     ws.sheet_view.showGridLines = False
     ws.sheet_properties.tabColor = RED
@@ -529,23 +526,23 @@ def menu(ws, lists, used, log_used):
     big = dict(f=font(13, True), lock=False, al=X.CENTER)
     box(ws, 1, 1, 1, 9, 'HDS 안전장부', f=font(22, True, INK), border=False, al=Alignment(vertical='center'))
     box(ws, 1, 10, 1, n, f'사업장용 · 양식 {X.VERSION}', f=font(9, color=MUTED), border=False, al=Alignment(horizontal='right', vertical='center'))
-    box(ws, 2, 1, 2, n, '한 달에 이 파일 하나만 쓰고, 이 파일 하나만 보냅니다. 안 쓴 양식은 비워 두면 됩니다.', f=font(11, color='363A58'), border=False)
+    box(ws, 2, 1, 2, n, '한 달에 이 파일 하나를 씁니다. 필요한 양식만 쓰고, 나머지는 비워 두면 됩니다.', f=font(11, color='363A58'), border=False)
     ws.row_dimensions[1].height, ws.row_dimensions[2].height, ws.row_dimensions[3].height = 36, 22, 6
 
     def band(r, no, text):
         box(ws, r, 1, r, n, f'{no}   {text}', f=font(12, True, 'FFFFFF'), bg=NAVY, border=False, al=Alignment(horizontal='left', vertical='center', indent=1))
         ws.row_dimensions[r].height = 25
-    band(4, 1, '먼저 이 네 칸을 적습니다 (여기 한 번만 적으면 모든 양식에 들어갑니다)')
-    for c1, c2, t in ((1, 3, '사업장코드 *'), (4, 7, '사업장명 *'), (8, 10, '이번 달 *'), (11, 12, '작성자 *')):
+    band(4, 1, '먼저 이 세 칸을 적습니다 (모든 양식에 저절로 들어갑니다)')
+    for c1, c2, t in ((1, 5, '사업장명'), (6, 9, '이번 달'), (10, 12, '작성자')):
         box(ws, 5, c1, 5, c2, t, f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
         box(ws, 6, c1, 6, c2, None, **big)
-    ws['H6'].number_format = 'yyyy"년" m"월"'
-    X.date_validation(ws, 'H6')
-    ws['A6'].comment = Comment('본사가 정해 준 코드입니다. 예: S001', 'HDS')
-    ws['H6'].comment = Comment('2026-11 처럼 적습니다.', 'HDS')
+    ws['F6'].number_format = 'yyyy"년" m"월"'
+    X.date_validation(ws, 'F6')
+    ws['A6'].comment = Comment('예: 강남 오피스타워. 매달 똑같은 이름으로 적습니다.', 'HDS')
+    ws['F6'].comment = Comment('2026-11 처럼 적습니다.', 'HDS')
     ws.row_dimensions[5].height, ws.row_dimensions[6].height, ws.row_dimensions[7].height = 17, 32, 8
 
-    band(8, 2, '양식 이름을 누르면 그 탭으로 갑니다')
+    band(8, 2, '쓸 양식의 이름을 누릅니다 (돌아올 때는 ← 메뉴로)')
     for c1, c2, t in ((1, 2, '언제'), (3, 6, '양식'), (7, 10, '이럴 때 씁니다'), (11, 12, '이번 달')):
         box(ws, 9, c1, 9, c2, t, f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
     ws.row_dimensions[9].height = 17
@@ -564,37 +561,34 @@ def menu(ws, lists, used, log_used):
             c = box(ws, r, 3, r, 6, label, f=Font(name=X.FONT, size=10.5, bold=True, color=NAVY, underline='single'))
             link(c, tab)
             box(ws, r, 7, r, 10, desc, f=font(9, color=MUTED))
-            u = log_used if code == 'F07L' else used[code]
+            u, word_ = mark.get(code) or (used.get(code), '"작성함"')
             if rl:
                 cond, word = rule[rl]
                 rest = f'IF({mcell}="","",IF({cond},"{word}",""))'
             else:
                 rest = '""'
-            box(ws, r, 11, r, 12, f'=IF({u},"작성함",{rest})', f=font(9.5, True, MUTED), al=X.CENTER)
+            box(ws, r, 11, r, 12, f'=IF({u},{word_},{rest})' if u else None, f=font(9.5, True, MUTED), al=X.CENTER)
             ws.row_dimensions[r].height = X.row_h(X.est_lines(desc, 33, 9), 9, 19)
             r += 1
     rg = f'K11:L{r - 1}'
+    ws.conditional_formatting.add(rg, FormulaRule(formula=['ISNUMBER(FIND("일 중",$K11))'], fill=fill('FFF1D6'), font=Font(name=X.FONT, color='8A5A00', bold=True)))
     for v, bg, fg in (('작성함', 'E3F1E7', '1E6B3A'), ('쓸 차례', 'FDE3E1', 'C8281D'), ('아직이면 쓰기', 'FFF1D6', '8A5A00')):
         ws.conditional_formatting.add(rg, CellIsRule(operator='equal', formula=[f'"{v}"'], fill=fill(bg), font=Font(name=X.FONT, color=fg, bold=True)))
     ws.row_dimensions[r].height = 8
     r += 1
     assert r == SEND, (r, SEND)
-    band(r, 3, '다 썼으면 저장해서 보냅니다 (다음 달 5일까지)')
-    box(ws, r + 1, 1, r + 1, 3, "상태 ('제출'로 바꾸기)", f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
-    box(ws, r + 1, 4, r + 1, n, "이 이름으로 저장 (파일 > 다른 이름으로 저장)", f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
-    box(ws, r + 2, 1, r + 2, 3, '작성중', **big)
-    st = f'A{r + 2}'
-    lists.apply(ws, st, X.STATUS, "본사에 보낼 때 '제출'로 바꿉니다.")
-    ws.conditional_formatting.add(st, CellIsRule(operator='equal', formula=['"제출"'], fill=fill('E3F1E7'), font=Font(name=X.FONT, color='1E6B3A', bold=True)))
-    box(ws, r + 2, 4, r + 2, n, f'=IF(OR($A$6="",$H$6=""),"위 1번 칸을 먼저 적어 주세요",$A$6&"_"&TEXT($H$6,"yyyy-mm")&".xlsx")',
-        f=font(15, True, NAVY), bg=CALC, al=X.CENTER)
-    ws.row_dimensions[r + 1].height, ws.row_dimensions[r + 2].height, ws.row_dimensions[r + 3].height = 17, 34, 8
+    band(r, 3, '다 썼으면 저장해서 본사로 보냅니다 (다음 달 5일까지)')
+    box(ws, r + 1, 1, r + 1, 6, '파일 이름은 이렇게 하면 찾기 쉽습니다 (자유)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
+    box(ws, r + 1, 7, r + 1, n, '보낼 곳 (본사에서 메일·전화를 적어 나눠 줍니다)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
+    box(ws, r + 2, 1, r + 2, 6, '=IF(OR($A$6="",$F$6=""),"",SUBSTITUTE($A$6,"/","-")&" "&TEXT($F$6,"yyyy-mm"))', f=font(11.5, True, NAVY), bg=CALC, al=X.CENTER)
+    box(ws, r + 2, 7, r + 2, n, None, f=font(11, True), lock=False, al=X.CENTER)
+    ws.row_dimensions[r + 1].height, ws.row_dimensions[r + 2].height, ws.row_dimensions[r + 3].height = 17, 30, 8
     r += 4
     tips = [
-        '흰 칸만 적습니다. 회색 칸은 저절로 채워지고, 나머지는 잠겨 있어 망가질 일이 없습니다.',
-        '사고·작업중지는 월말까지 기다리지 말고 그날 바로 저장해 보냅니다. 나중에 같은 이름으로 다시 보내면 본사에서 새 것으로 바뀝니다.',
-        "같은 양식을 한 달에 두 번 써야 하면(예: 작업허가 2건) 아래쪽 탭 이름에서 오른쪽 클릭 > 이동/복사 > '복사본 만들기' 체크 > 확인. 빈 탭일 때 복사하면 편합니다.",
-        '다음 달은 받은 빈 파일로 새로 시작합니다. 지난달 일이 나중에 끝나면 지난달 파일을 고쳐 같은 이름으로 다시 보냅니다.',
+        '흰 칸만 적습니다. 색이 있는 칸은 저절로 채워집니다. 점검표는 뽑아서(Ctrl+P) 들고 다니며 적은 뒤 옮겨도 됩니다.',
+        '사고가 나거나 작업을 멈춘 날은 쓰던 파일을 그대로 저장해서 바로 보내고, 월말에 다 쓴 파일을 다시 보냅니다. 겹쳐도 본사에서 최신 것만 봅니다.',
+        '같은 양식을 한 번 더 써야 하면(예: 작업허가 두 번째) 빈 파일을 하나 더 열어 위 세 칸과 그 양식만 써서 같이 보냅니다.',
+        '처음 받은 빈 파일은 따로 두고, 매달 복사해서 새로 씁니다.',
     ]
     for t in tips:
         box(ws, r, 1, r, n, '•  ' + t, f=font(9.5, color='363A58'), border=False, al=Alignment(wrap_text=True, vertical='center'))
@@ -607,7 +601,7 @@ def menu(ws, lists, used, log_used):
     ws.page_margins.left = ws.page_margins.right = 0.5
     ws.page_margins.top = ws.page_margins.bottom = 0.5
     lock(ws, r - 1, n)
-    for a in ('A6', 'D6', 'H6', 'K6', st):            # 셀 안내가 있어도 확실히 풀어 둔다
+    for a in ('A6', 'F6', 'J6', TO_CELL):            # 셀 안내가 있어도 확실히 풀어 둔다
         assert ws[a].protection.locked is False, a
 
 
@@ -617,12 +611,14 @@ PHRASE = [('F04 재해사고 보고', 'F04'), ('F10 작업중지권 행사 보�
 
 
 def plain(t):
-    """'시트' → '탭', 양식 기호(F04 …) → 탭 이름. 이 파일의 탭에는 기호가 없다."""
-    t = t.replace('시트', '탭')
+    """양식 기호(F04 …)와 '시트·탭' 을 양식 이름으로. 탭을 숨겨 두어 '탭' 이라는 말이 통하지 않는다."""
     for a, b in PHRASE:
         t = t.replace(a, b)
-    t = CODE.sub(lambda m: SHORT[m.group(1)] + ' 탭', t)
-    return re.sub(r'탭(를|가|는|와)', lambda m: '탭' + {'를': '을', '가': '이', '는': '은', '와': '과'}[m.group(1)], t)
+    t = CODE.sub(lambda m: SHORT[m.group(1)] + ' 양식', t)
+    t = re.sub(r"'사진' ?(시트|탭)", "'사진 붙이는 곳'", t)
+    t = re.sub(r"('위험요인 평가') ?(시트|탭)", r'\1 표', t)
+    t = re.sub(r"('이상·조치 기록') ?(시트|탭)", r'\1', t)
+    return re.sub(r'(?<!멀티)탭|시트', '양식', t)
 
 
 def tidy_words(wb):
@@ -636,7 +632,11 @@ def tidy_words(wb):
                 if ws.row_dimensions[c.row].hidden:
                     continue
                 if isinstance(c.value, str) and not c.value.startswith('='):
+                    photo = c.value.startswith(("→ '사진'", "사진 — '사진'"))
                     c.value = plain(c.value)
+                    if photo:
+                        c.value = c.value.replace('붙여 넣기', '붙입니다(누르면 이동)').replace('붙여 넣습니다.', '붙입니다(누르면 이동).')
+                        link(c, '사진')
                     if ST.BANNED.search(c.value):
                         bad.append((ws.title, c.coordinate, c.value))
                 if c.comment:
@@ -660,15 +660,15 @@ def build(out=OUT / FILE_NAME):
     used = {}
     # 표지: 파일을 받았다는 표시 한 줄
     head = dict(site=M['site'], siteName=M['siteName'], date=M['month'], period=X.period_formula('daily', M['month']), writer=M['writer'],
-                status=STATUS_REF, key=f"'{MENU}'!{FILE_CELL}")
+                key=f'{SITE_KEY}&"_표지_"&' + X.key_part_formula('daily', M['month']))
     col = X.Collector()
     col.add('기본', 'writer', '작성자', ref_or_blank(M['writer']))
     _, last = write_table(cws, 3, '취합_표지', '표지', '월 파일', head, col.rows, used='TRUE', hidden=False)
-    used['F07'], log_used, last = f07_tabs(wb, lists, cws, last + 3)
+    used['F07'], mark, last = f07_tabs(wb, lists, cws, last + 3)
     led, last = None, last
     order = [c for _, _, items in GROUPS for c, *_ in items]
     for code in order:
-        if code in ('F07', 'F07L'):
+        if code in NOT_FORM:
             continue
         if code in ('F08A', 'F08C'):
             if led is None:
@@ -682,17 +682,15 @@ def build(out=OUT / FILE_NAME):
     link(p['A1'], MENU)
     p['A1'].value = '← 메뉴로      사진 붙이는 곳'
     p['A2'].value = '사진을 복사해 아래 칸 위에 붙여 넣고 크기를 줄입니다. 칸 위에 어느 양식의 무슨 사진인지 적습니다(예: 재해사고 – 현장).'
-    menu(mws, lists, used, log_used)
+    menu(mws, lists, used, mark)
 
     # 탭 순서: 메뉴 → 메뉴에 나온 순서(일일점검은 주간·야간·기록) → 사진 → 숨김
     want = [MENU]
     for code in order:
         want.append(TAB[code])
-        if code == 'F07':
-            want.append('일일점검(야간)')
         if code == 'F01':
             want.append('위험요인 평가')
-    want += ['사진', '취합', '목록']
+    want += ['취합', '목록']
     assert sorted(want) == sorted(wb.sheetnames), set(want) ^ set(wb.sheetnames)
     wb._sheets = [wb[t] for t in want]
     cws.sheet_state = 'hidden'
@@ -701,6 +699,8 @@ def build(out=OUT / FILE_NAME):
     wb.active = 0
     for w in wb.worksheets:
         w.sheet_view.tabSelected = w is mws
+        w.sheet_view.showRowColHeaders = False
+    wb.views[0].showSheetTabs = False         # 메뉴로만 오간다
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     wb.save(out)

@@ -79,4 +79,4 @@ def check(p):
 
 
 if __name__ == '__main__':
-    sys.exit(1 if [b for p in sorted(OUT.glob('*.xlsx')) for b in check(p)] else 0)
+    sys.exit(1 if [b for p in sorted(OUT.rglob('*.xlsx')) for b in check(p)] else 0)

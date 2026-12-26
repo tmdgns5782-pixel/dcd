@@ -472,7 +472,8 @@ class Sheet:
                     ref = cond.get('field')
                     src = self.fields_label(ref)
                     vals = cond.get('in') or cond.get('notIn') or []
-                    label += f'  — {src}: {"/".join(map(str, vals))}' + (' 아닐 때' if cond.get('notIn') else '일 때')
+                    one = ' 또는 '.join(f"'{v}'" for v in vals)
+                    label += f"  ({src} {one}" + ('이 아닐 때만)' if cond.get('notIn') else '일 때만)')
                 lab_lines = max(lab_lines, est_lines(label, self.width_units(c1, c2) - 1, 8.5))
                 box(ws, self.r, c1, self.r, c2, label, f=font(8.5, True, MUTED), bg=TINT)
                 vc = box(ws, self.r + 1, c1, self.r + 1, c2, None, f=font(10), lock=False, al=WRAP_TOP if fl['type'] == 'textarea' else WRAP)

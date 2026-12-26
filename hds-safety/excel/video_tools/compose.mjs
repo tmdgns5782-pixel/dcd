@@ -1,4 +1,4 @@
-// 장면 → 1920x1080 프레임 PNG. 사용: node compose.mjs site|hq
+// 장면 → 1920x1080 프레임 PNG. 사용: node compose.mjs site|day|hq
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -16,38 +16,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const b64 = (p) => 'data:image/png;base64,' + fs.readFileSync(p).toString('base64');
 const imgSize = (p) => { const b = fs.readFileSync(p); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
 
-// ---------- 장면 정의
-const SITE = {
-  label: '사업장용',
-  scenes: [
-    { t: 'title', title: '안전장부, 이렇게 씁니다', sub: '사업장 담당자용 · 약 1분' },
-    { t: 'one', cap: '한 달에 이 파일 하나만 쓰고, 이 파일 하나만 보냅니다.' },
-    { t: 'shot', tag: 'menu_head', hl: ['head'], cap: '맨 앞 메뉴에 코드, 사업장명, 이번 달, 작성자를 적습니다. 한 번만 적으면 됩니다.' },
-    { t: 'shot', tag: 'menu_list', hl: ['names', 'mark'], cap: '양식 이름을 누르면 그 탭으로 갑니다. 오른쪽에 이번 달 쓸 차례가 나옵니다.' },
-    { t: 'shot', tag: 'grid', hl: ['day'], cap: '일일점검은 날마다 그날 칸에 ○ △ × 를 고릅니다.' },
-    { t: 'shot', tag: 'log', hl: ['rows'], cap: "△나 ×가 나오면 '이상·조치 기록' 탭에 한 줄 적습니다." },
-    { t: 'shot', tag: 'menu_event', hl: ['ev'], cap: '사고나 작업중지가 생기면 그 양식을 쓰고, 그날 바로 보냅니다.' },
-    { t: 'shot', tag: 'month', hl: ['auto'], cap: '월말에는 월간보고를 씁니다. 노란 칸은 저절로 채워집니다.' },
-    { t: 'shot', tag: 'menu_send', hl: ['status', 'name'], cap: "다 쓰면 상태를 '제출'로 바꾸고, 옆에 나온 이름으로 저장합니다." },
-    { t: 'send', cap: '다음 달 5일까지 본사로 보냅니다. 고치면 같은 이름으로 다시 보냅니다.' },
-    { t: 'end', title: '흰 칸만 적으면 됩니다', sub: '나머지 칸은 잠겨 있어 망가지지 않습니다' },
-  ],
-};
-const HQ = {
-  label: '본사용',
-  scenes: [
-    { t: 'title', title: '받은 파일, 이렇게 모읍니다', sub: '본사 담당자용 · 약 1분' },
-    { t: 'folder', cap: '받은 파일은 이름을 바꾸지 말고 폴더 하나에 넣습니다.' },
-    { t: 'refresh', cap: "본사용 파일을 열고 데이터 → 모두 새로 고침을 누릅니다." },
-    { t: 'shot', tag: 'hq_set', hl: ['month'], cap: "'설정' 탭에서 볼 달을 적습니다." },
-    { t: 'shot', tag: 'hq_board', hl: ['miss'], cap: "'제출현황'에서 빨간 칸이 안 낸 곳입니다. 노랑은 아직 작성중입니다." },
-    { t: 'shot', tag: 'hq_acts', hl: ['over'], cap: "'조치현황'에는 주의·불량이 다 모입니다. 기한 지난 것이 맨 위입니다." },
-    { t: 'shot', tag: 'hq_sum', hl: ['nov'], cap: "'요약'에는 사고, 아차, 교육 건수가 달마다 나옵니다." },
-    { t: 'shot', tag: 'hq_guide', hl: ['steps'], cap: "맨 처음 한 번은 연결이 필요합니다. '사용법' 탭 순서대로 10분쯤 걸립니다." },
-    { t: 'end', title: '폴더에 넣고, 새로 고침', sub: '매달 할 일은 이 두 가지입니다' },
-  ],
-};
-const VIDEO = which === 'hq' ? HQ : SITE;
+// ---------- 장면: scenes.json (화면·자막 cap·해설 say)
+const VIDEO = JSON.parse(fs.readFileSync(path.join(V, 'scenes.json'), 'utf8'))[which];
 
 // ---------- 화면 구성
 const VIEW = { x: 80, y: 118, w: 1760, h: 690 };
@@ -55,7 +25,7 @@ function shotHtml(s) {
   const sh = shots[s.tag];
   const boxes = sh.boxes || {};
   const hl = (s.hl || []).filter((k) => boxes[k]);
-  const page = s.page != null ? s.page : (hl.length ? boxes[hl[0]][0] : 0);
+  const page = s.page != null ? s.page : (hl.length ? boxes[hl[0]][0] : (boxes.view || [0])[0]);
   const file = sh.pages[page];
   const { w: iw, h: ih } = imgSize(file);
   // 자를 영역: crop {x,y,w,h} 를 주면 그 영역(화면비에 맞춰 넓힘), 아니면 내용 폭 × 표시 상자 둘레
@@ -65,8 +35,10 @@ function shotHtml(s) {
     cw = s.crop.w; chH = s.crop.h;
     if (cw / chH < asp) { const nw = chH * asp; left = s.crop.x - (nw - cw) / 2; cw = nw; } else { left = s.crop.x; }
     if (cw / chH > asp) { const nh = cw / asp; top = s.crop.y - (nh - chH) / 2; chH = nh; } else { top = s.crop.y; }
+  } else if (s.fit) {                                         // 종이 한 장을 통째로
+    left = boxes.view[1] - 40; top = boxes.view[2] - 40; cw = boxes.view[3] - left + 40; chH = boxes.view[4] - top + 40;
   } else if (boxes.view) {
-    const [, vx0, vy0, vx1, vy1] = boxes.view;
+    const [, vx0, vy0, vxr, vy1] = boxes.view, vx1 = vx0 + (vxr - vx0) * (s.vw || 1);   // vw: 왼쪽 일부만 크게
     cw = vx1 - vx0 + 60; chH = vy1 - vy0 + 40; left = vx0 - 30; top = vy0 - 20;
     if (cw / chH > asp) chH = cw / asp;                       // 가로로 긴 화면: 아래를 더 보여 준다
     else {                                                    // 세로로 길면 표시 상자가 들어오는 만큼만
@@ -104,6 +76,7 @@ function shotHtml(s) {
     h += `<div class="hl" style="left:${r.x - 8}px;top:${r.y - 8}px;width:${r.w + 16}px;height:${r.h + 16}px"></div>`;
     if (hl.length > 1) h += `<div class="badge" style="left:${r.x - 24}px;top:${r.y - 26}px">${i + 1}</div>`;
   });
+  if (s.drag) { const r = T(boxes[s.drag]); h += `<div class="dragf" style="left:${r.x + r.w / 2 - 40}px;top:${r.y + r.h + 24}px"><span class="fold">📁</span><b>안전장부 받은 파일</b>${CUR}</div>`; }
   if (s.dropdown && boxes[s.dropdown]) {
     const r = T(boxes[s.dropdown]);
     const bw = 34;
@@ -114,18 +87,31 @@ function shotHtml(s) {
 }
 
 const XL = '<span class="xl">X</span>';
+const CUR = '<svg class="cur" viewBox="0 0 24 24" width="84" height="84"><path d="M4 2l15 12h-7l4 8-3.4 1.6-4-8L4 20z" fill="#fff" stroke="#14183c" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const FILES = ['강남 11월', '여의도 금융센터 2026-11', '일일점검', '일일점검 (1)', '일일점검 (2)', '잠실 안전장부 최종', '사업장용_안전장부', '11월 보고 (수정)'];
+const flist = (l) => `<div class="flist">${l.map((f) => `<div>${XL}${f}.xlsx</div>`).join('')}</div>`;
 function cardHtml(s) {
   switch (s.t) {
-    case 'one':
-      return `<div class="onef"><div class="big">${XL}<b>S001_2026-11.xlsx</b></div><div class="in3"><span>메뉴</span><span>일일점검</span><span>월간보고</span><span>재해사고</span><span>작업허가</span><span>안전교육</span><span>…</span></div></div>`;
+    case 'getmail':
+      return `<div class="mail"><div class="mail-hd">본사 안전경영지원실에서 온 메일</div><div class="mail-sub">11월부터 이 파일로 써 주세요.</div><div class="att">${XL}${s.file}<span class="b pri">저장</span></div></div>`;
+    case 'protect':
+      return `<div class="win wide"><div class="xlbar">${s.file || '사업장용_안전장부.xlsx'}  —  Excel</div><div class="xltabs"><span>파일</span><span>홈</span><span>삽입</span><span>수식</span><span>데이터</span><span>보기</span></div><div class="pv"><b>제한된 보기</b><span>인터넷에서 받은 파일에는 바이러스가 있을 수 있습니다. 편집할 필요가 없으면…</span><i class="pvb">편집 사용(E)</i></div><div class="xlgrid"></div></div>`;
+    case 'savefile':
+      return `<div class="win"><div class="win-hd">다른 이름으로 저장 — 아래 이름 모두 괜찮습니다</div><div class="flist one">${['강남 오피스타워 2026-11', '11월', '안전장부 최종 (2)'].map((f) => `<div>${XL}${f}.xlsx<em>○</em></div>`).join('')}</div></div>`;
     case 'send':
-      return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 11월 안전장부</div><div class="att">${XL}S001_2026-11.xlsx</div></div>`;
+      return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 11월 안전장부</div><div class="att">${XL}강남 오피스타워 2026-11.xlsx</div></div>`;
+    case 'daysend':
+      return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 11월 5일 일일점검</div><div class="att">${XL}일일점검.xlsx</div></div>`;
+    case 'copy':
+      return `<div class="copy"><div class="paper"><span class="xl">X</span><b>빈 파일</b><small>그대로 둡니다</small></div><div class="arr">→</div>${['11월', '12월', '1월'].map((m) => `<div class="paper on"><span class="xl">X</span><b>${m}</b><small>복사해서 씁니다</small></div>`).join('')}</div>`;
     case 'folder':
-      return `<div class="win"><div class="win-hd">📁 C:\\HDS취합\\2026</div><div class="flist two">${['S001_2026-11','S002_2026-11','S003_2026-11','S004_2026-11','S005_2026-11','S001_2026-10','S002_2026-10','S003_2026-10','S004_2026-10','S005_2026-10'].map((f) => `<div class="${f.startsWith('본사') ? 'pick' : ''}">${XL}${f}.xlsx</div>`).join('')}</div></div>`;
-    case 'refresh':
-      return `<div class="ribbon"><div class="tabs"><span>파일</span><span>홈</span><span>삽입</span><span>페이지 레이아웃</span><span>수식</span><span class="on">데이터</span><span>검토</span><span>보기</span></div><div class="grp"><div class="rb">데이터<br>가져오기</div><div class="rb big on">⟳<br>모두 새로<br>고침</div><div class="rb">쿼리 및<br>연결</div><div class="sep"></div><div class="rb">정렬</div><div class="rb">필터</div></div></div>`;
+      return `<div class="win"><div class="win-hd">📁 안전장부 받은 파일</div>${flist(FILES)}</div>`;
+    case 'openhtml':
+      return `<div class="desk"><div class="ico"><span class="fold">📁</span><b>안전장부 받은 파일</b></div><div class="ico pick"><span class="web">e</span><b>본사용_모아보기</b>${CUR}</div></div>`;
+    case 'again':
+      return `<div class="copy"><div class="paper on"><span class="xl">X</span><b>새로 받은 파일</b><small>폴더에 넣기</small></div><div class="arr">→</div><div class="paper"><span class="fold">📁</span><b>폴더</b><small>안전장부 받은 파일</small></div><div class="arr">→</div><div class="paper"><span class="web">e</span><b>모아보기</b><small>끌어다 놓기</small></div></div>`;
   }
-  return '';
+  throw new Error(s.t);
 }
 
 function page(s, idx, total) {
@@ -175,6 +161,15 @@ body{background:#eef0f6;font-family:'P',sans-serif;color:#14183c;position:relati
 .ribbon .tabs{background:#1d6f42;color:#e8f3ec;display:flex;gap:6px;padding:12px 20px 0;font-size:27px}.ribbon .tabs span{padding:10px 22px}.ribbon .tabs span.on{background:#fff;color:#1d6f42;border-radius:8px 8px 0 0;font-weight:700}
 .grp{display:flex;align-items:flex-end;gap:16px;padding:30px 30px;font-size:25px}.rb{border-radius:8px;padding:12px 18px;text-align:center;color:#33384f}.rb.big{font-size:30px}
 .rb.on{outline:6px solid #e03024;background:#fde3e1;font-weight:700}.sep{width:2px;height:120px;background:#e3e5ee}
+.top .b{border:0;padding:0;background:none}.wide{width:1560px}.xlbar{background:#1d6f42;color:#fff;font-size:28px;font-weight:700;padding:16px 28px;text-align:center}.xltabs{display:flex;gap:34px;padding:16px 30px;font-size:26px;color:#33384f}
+.pv{display:flex;align-items:center;gap:22px;background:#fff4c2;border-top:2px solid #e8d88a;border-bottom:2px solid #e8d88a;padding:22px 30px;font-size:25px}.pv span{flex:1;color:#4a4a3a}.pvb{font-style:normal;font-weight:700;background:#fff;border:2px solid #8a8fa3;padding:12px 26px;font-size:30px;outline:6px solid #e03024;outline-offset:4px;border-radius:4px}
+.xlgrid{height:300px;background:linear-gradient(#e3e5ee 2px,transparent 2px) 0 0/100% 50px,linear-gradient(90deg,#e3e5ee 2px,transparent 2px) 0 0/170px 100%}
+.flist.one{columns:1;font-size:42px}.flist em{margin-left:auto;font-style:normal;color:#1e6b3a;font-weight:800}
+.att .b{margin-left:20px;font-size:32px}
+.copy{display:flex;align-items:center;gap:34px}.paper{background:#fff;border:3px solid #c9ccd9;border-radius:18px;width:320px;height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}.paper.on{border-color:#223189}.paper b{font-size:40px}.paper small{font-size:29px;color:#5b6078}.paper .xl,.web{width:96px;height:96px;font-size:54px;border-radius:16px}
+.web{display:inline-flex;align-items:center;justify-content:center;background:#223189;color:#fff;font-weight:800;flex:none}.fold{font-size:96px;line-height:1}
+.desk{display:flex;gap:120px;background:#cfd8ee;border-radius:18px;padding:90px 140px}.ico{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;font-size:34px;padding:30px;border-radius:14px;width:380px}.ico.pick{background:rgba(255,255,255,.6);outline:6px solid #e03024}.ico .cur{position:absolute;right:60px;bottom:70px}
+.dragf{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:30px;background:rgba(255,255,255,.9);border:3px solid #223189;border-radius:14px;padding:14px 26px}.dragf .cur{position:absolute;right:-20px;bottom:-34px}
 </style></head><body>
 <div class="top"><div class="b"><i></i>HDS 안전장부</div><div class="r">${VIDEO.label}${!isTitle && idx ? ` · ${idx} / ${total}` : ''}</div></div>
 ${body}
@@ -200,7 +195,7 @@ for (let i = 0; i < VIDEO.scenes.length; i++) {
   await pg.screenshot({ path: png });
   const chars = (s.cap || s.title || '').length;
   const dur = s.t === 'title' ? 4 : s.t === 'end' ? 4 : Math.max(5.5, Math.round((chars / 7.5 + 2.2) * 10) / 10);
-  list.push({ png, dur, cap: s.cap || s.title || '' });
+  list.push({ png, dur, cap: s.cap || s.title || '', say: s.say });
 }
 await browser.close();
 fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1));
