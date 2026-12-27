@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HDS 안전 모아보기</title>
+<title>HDS 안전 대시보드</title>
 <style>
 :root{--ink:#14183c;--sub:#5b6078;--line:#d9dce8;--navy:#223189;--tint:#f3f4f9;--red:#c8281d;--redbg:#fde3e1;--grn:#1e6b3a;--grnbg:#e3f1e7;--amb:#8a5a00;--ambbg:#fff1d6}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -45,24 +45,36 @@ td.can{cursor:pointer}
 dialog{border:0;border-radius:16px;padding:26px;max-width:620px;width:94vw;box-shadow:0 20px 60px rgba(20,24,60,.3)}dialog::backdrop{background:rgba(20,24,60,.4)}
 dialog h2{margin-bottom:8px}#dDoc{max-width:900px}#oB{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#oB th,#oB td{text-align:left;white-space:normal;vertical-align:top}#oB th{width:32%;font-weight:600}#oB h3{font-size:16px;margin:0;padding:12px 10px 8px;border-bottom:1px solid var(--line)}#oB table.many th{width:auto}
 tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visible{outline:3px solid #8ea0ee;outline-offset:-3px}tr.hot td:nth-child(3){color:var(--red);font-weight:800}
+#dFiles{max-width:860px}#lFiles{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#lFiles td{white-space:normal}#lFiles td button{min-height:34px;padding:3px 12px}#lFiles tr.out td{color:#a2a7b8}
+#stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-6px 0 18px;color:var(--sub)}
+#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 28px}
+#tiles button{text-align:left;padding:16px 18px;border-radius:12px;font-weight:500;line-height:1.35}#tiles b{display:block;font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0 6px}#tiles b small{font-size:17px;font-weight:600;color:var(--sub);letter-spacing:0}
+#tiles i{font-style:normal;font-size:14px;font-weight:700;border-radius:6px;padding:2px 9px}
+#over{position:fixed;inset:12px;border:4px dashed var(--navy);border-radius:20px;background:rgba(230,234,247,.92);display:flex;align-items:center;justify-content:center;font-size:32px;z-index:9;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:14px 24px;font-weight:600;z-index:10;max-width:90vw}
+#back{margin:20px 0 0!important}
 textarea{width:100%;height:300px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+@media(max-width:1000px){#tiles{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:800px){.how{grid-template-columns:1fr;gap:14px}main{padding:18px 14px 60px}header{padding:12px 14px}#drop{padding:34px 14px}}
-@media print{header,.bar button,.noprint,#drop{display:none!important}main{padding:0;max-width:none}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}table{font-size:11px}th,td{padding:4px}}
+@media print{header,.bar button,#stat,.noprint,#drop{display:none!important}main{padding:0;max-width:none}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}table{font-size:11px}th,td{padding:4px}}
 </style></head>
 <body>
-<header><h1>HDS 안전 모아보기</h1><button id="bSites" type="button">사업장 목록</button><button id="bAgain" type="button" hidden>다른 파일 넣기</button></header>
+<header><h1>HDS 안전 대시보드</h1><button id="bSites" type="button">사업장 목록</button><button id="bFiles" type="button" hidden>받은 파일</button><button id="bAgain" type="button" hidden>파일 더 넣기</button></header>
 <main>
 <div id="start">
-  <div id="drop"><h2 id="dropT">사업장에서 받은 파일을 여기에 끌어다 놓으세요</h2>
-    <p id="dropP">여러 개를 한꺼번에 놓아도 되고, 폴더째로 놓아도 됩니다. 파일 이름은 상관없습니다.</p>
-    <div class="btns"><label class="pick">파일 고르기<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm"></label><label class="pick">폴더 고르기<input type="file" id="fDir" webkitdirectory></label></div></div>
-  <ol class="how"><li><b>1. 폴더 하나에 모읍니다</b>메일이나 카톡으로 받은 파일을 폴더 하나에 저장해 둡니다.</li><li><b>2. 폴더를 끌어다 놓습니다</b>볼 때마다 그 폴더를 위 칸에 놓으면 됩니다.</li><li><b>3. 빨간 칸만 봅니다</b>빨간 칸이 안 낸 곳, 기한이 지난 일입니다.</li></ol>
-  <p class="desc" style="margin-top:28px">파일은 이 컴퓨터 안에서만 읽습니다. 인터넷으로 보내지 않습니다.</p>
+  <div id="drop"><h2 id="dropT">받은 파일을 모아 둔 폴더를 여기에 끌어다 놓으세요</h2>
+    <p id="dropP">처음 한 번만 하면 됩니다. 다음부터는 이 화면을 열기만 하면 지금까지 낸 것이 바로 나옵니다.</p>
+    <div class="btns"><button type="button" id="bDir">폴더 고르기</button><label class="pick">파일 고르기<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm"></label><input type="file" id="fDir" webkitdirectory hidden></div>
+    <p id="back" hidden><button type="button" id="bBack">← 대시보드로 돌아가기</button></p></div>
+  <ol class="how"><li><b>1. 폴더 하나를 정합니다</b>메일이나 카톡으로 받은 파일은 늘 그 폴더에 저장합니다. 파일 이름은 상관없습니다.</li><li><b>2. 그 폴더를 한 번 끌어다 놓습니다</b>그다음부터는 폴더에 새 파일이 들어오면 저절로 표에 나옵니다.</li><li><b>3. 빨간 칸만 봅니다</b>빨간 칸이 안 낸 곳, 기한이 지난 일입니다.</li></ol>
+  <p class="desc" style="margin-top:28px">읽은 내용은 이 컴퓨터에만 저장합니다. 인터넷으로 보내지 않습니다.</p>
 </div>
 <div id="view" hidden>
   <div class="bar"><div class="month"><button id="mPrev" type="button" aria-label="지난달">◀</button><span id="mName"></span><button id="mNext" type="button" aria-label="다음 달">▶</button></div>
     <button id="bXls" type="button" class="go">엑셀로 저장</button><button id="bPrint" type="button">인쇄</button></div>
+  <div id="stat"></div>
+  <div id="tiles"></div>
   <div id="warn" class="warn" hidden></div>
   <section id="s1"><h2>누가 안 냈나</h2><p class="desc" id="d1"></p><div class="wrap" id="t1"></div></section>
   <section id="s2"><h2>일일점검을 며칠 했나</h2><p class="desc">○ 문제 없음 · <b style="color:var(--red)">!</b> 문제가 있었던 날 · 빨간 빈칸은 빠진 날</p><div class="wrap" id="t2"></div></section>
@@ -74,6 +86,9 @@ textarea{width:100%;height:300px;border:1px solid var(--line);border-radius:10px
 <dialog id="dSites"><h2>사업장 목록</h2><p class="desc">한 줄에 하나씩 적습니다. 쉼표 뒤에 담당자와 전화번호를 적어도 됩니다. 여기에 있는 곳이 안 내면 빨간 칸으로 나옵니다.</p>
 <textarea id="tSites" placeholder="강남 오피스타워, 김안전, 010-0000-0000&#10;여의도 금융센터, 이보건, 010-0000-0000"></textarea>
 <div class="row"><button type="button" id="sNo">취소</button><button type="button" class="go" id="sOk">저장</button></div></dialog>
+<div id="over" hidden><b>여기에 놓으면 표에 더해집니다</b></div><div id="toast" role="status" hidden></div>
+<dialog id="dFiles"><h2>받은 파일</h2><p class="desc">잘못 받은 파일은 빼면 표에서 사라집니다. 폴더에 있는 원래 파일은 지워지지 않습니다.</p><div id="lFiles"></div>
+<div class="row"><button type="button" id="fClear">모두 비우기</button><button type="button" class="go" id="fNo">닫기</button></div></dialog>
 <dialog id="dCell"><h2 id="cT"></h2><p class="desc" id="cP"></p><div class="row"><button type="button" id="cOk"></button><button type="button" class="go" id="cNo">닫기</button></div></dialog>
 <dialog id="dDoc"><h2 id="oT"></h2><p class="desc" id="oP"></p><div id="oB"></div><div class="row"><button type="button" class="go" id="oNo">닫기</button></div></dialog>
 <script>
@@ -159,37 +174,99 @@ async function readBook(buf) {
   return out;
 }
 
-// ---------------------------------------------------------------- 모으기: 같은 문서는 나중에 저장한 파일 것만
-let RAW = [], BAD = [], NONE = [];
+// ---------------------------------------------------------------- 이 컴퓨터에 저장: 한 번 읽은 파일과 연결한 폴더를 기억한다
+let RAW = [], BAD = [], NONE = [], FILES = new Map(), DIR = null, SAVED = true, SYNCING = false, DBP;
 const blank = (v) => v == null || String(v).trim() === '';
-async function load(files) {
-  files = files.filter((f) => /\.xls[xm]$/i.test(f.name) && !f.name.startsWith('~$') && !f.name.includes('취합관리') && !f.name.includes('모아보기'));
-  if (!files.length) { $('dropT').textContent = '엑셀 파일을 못 찾았습니다'; $('dropP').textContent = '사업장에서 받은 .xlsx 파일이나, 그 파일이 든 폴더를 놓아 주세요.'; return; }
-  files.sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name));
-  const kept = []; BAD = []; NONE = [];
-  for (let i = 0; i < files.length; i++) {
-    $('dropT').textContent = `읽는 중… ${i + 1} / ${files.length}`; $('dropP').textContent = files[i].name;
-    await new Promise((r) => setTimeout(r));
-    try {
-      const got = kept.length;
-      for (const r of await readBook(await files[i].arrayBuffer())) {
-        if (blank(r.구분) || (r.구분 !== 'META' && blank(r.값) && blank(r.판정))) continue;
-        r.파일명 = files[i].name;
-        kept.push([blank(r.사업장코드) || blank(r.문서키) ? '파일 ' + i : String(r.문서키), i, r]);
-      }
-      if (kept.length === got) NONE.push(files[i].name);
-    } catch (e) { console.warn(files[i].name, e); BAD.push(files[i].name); }
-  }
-  const last = new Map();
-  for (const [k, i] of kept) last.set(k, Math.max(i, last.get(k) ?? -1));
-  RAW = kept.filter(([k, i]) => last.get(k) === i).map((x) => x[2]);
-  const months = RAW.filter((r) => r.구분 === 'META' && /^\d{4}-\d\d/.test(r.기준일 || '')).map((r) => r.기준일.slice(0, 7)).sort();
-  const t = NOW(), now = `${t.getFullYear()}-${p2(t.getMonth() + 1)}`;
-  MON = months.length ? (months.includes(now) ? now : months[months.length - 1]) : now;
-  if (!store.get('sites', []).length) store.set('sites', [...new Map(RAW.filter((r) => r.구분 === 'META' && r.사업장코드).map((r) => [r.사업장코드, r.사업장명])).values()].map((n) => ({ name: String(n).trim() })));
-  $('dropT').textContent = '사업장에서 받은 파일을 여기에 끌어다 놓으세요'; $('dropP').textContent = '여러 개를 한꺼번에 놓아도 되고, 폴더째로 놓아도 됩니다. 파일 이름은 상관없습니다.';
-  $('start').hidden = true; $('view').hidden = false; $('bAgain').hidden = false; draw();
+const idb = () => DBP ??= new Promise((ok, no) => {
+  const r = indexedDB.open('hds-safety', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('files', { keyPath: 'id' }); r.result.createObjectStore('meta'); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function db(name, mode, fn) {
+  try { const d = await idb(); return await new Promise((ok, no) => { const t = d.transaction(name, mode), q = fn(t.objectStore(name)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); }
+  catch (e) { console.warn(e); SAVED = false; return undefined; }
 }
+const siteOf = (rec) => (rec.rows.find((r) => !blank(r.사업장코드)) || {}).사업장코드;
+
+// 새 파일만 읽어 더한다. l = [{file, path}] (path: 연결한 폴더 안의 자리). 반환: 새로 들어온 파일 이름들
+async function add(l) {
+  l = l.filter(({ file: f }) => /\.xls[xm]$/i.test(f.name) && !f.name.startsWith('~$') && !/취합관리|대시보드|모아보기/.test(f.name));
+  const fresh = l.map((x) => ({ ...x, id: [x.file.name, x.file.lastModified, x.file.size].join('|') })).filter(({ id }) => !FILES.has(id) || FILES.get(id).bad), names = [];
+  for (let i = 0; i < fresh.length; i++) {
+    const { file: f, path, id } = fresh[i], known = FILES.has(id), rec = { id, path: path || null, name: f.name, mtime: f.lastModified, rows: [], bad: false, off: false };
+    if (!known) { busy(`읽는 중… ${i + 1} / ${fresh.length}`, f.name); await new Promise((r) => setTimeout(r)); }
+    try {
+      for (const r of await readBook(await f.arrayBuffer())) if (!blank(r.구분) && !(r.구분 !== 'META' && blank(r.값) && blank(r.판정))) rec.rows.push({ ...r, 파일명: f.name });
+    } catch (e) { console.warn(f.name, e); rec.bad = true; }
+    if (known && rec.bad) continue;
+    // 폴더 안에서 고쳐 저장한 같은 파일이면 예전 것을 치운다(다른 사업장 파일이 같은 이름으로 덮어쓴 것이면 둘 다 둔다)
+    if (rec.path) for (const o of [...FILES.values()]) if (o.path === rec.path && o.id !== id && (o.bad || !siteOf(o) || siteOf(o) === siteOf(rec))) { FILES.delete(o.id); await db('files', 'readwrite', (t) => t.delete(o.id)); }
+    FILES.set(id, rec); names.push(f.name);
+    await db('files', 'readwrite', (t) => t.put(rec));
+  }
+  if (names.length) rebuild();
+  return { names, total: l.length };
+}
+// 같은 문서는 나중에 저장한 파일 것만
+function rebuild() {
+  const l = [...FILES.values()].filter((f) => !f.off).sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name)), last = new Map();
+  const key = (f, r) => blank(r.사업장코드) || blank(r.문서키) ? '파일 ' + f.id : String(r.문서키);
+  l.forEach((f, i) => f.rows.forEach((r) => last.set(key(f, r), i)));
+  RAW = l.flatMap((f, i) => f.rows.filter((r) => last.get(key(f, r)) === i));
+  BAD = l.filter((f) => f.bad).map((f) => f.name); NONE = l.filter((f) => !f.bad && !f.rows.length).map((f) => f.name);
+}
+async function clearAll() { FILES.clear(); DIR = null; await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
+
+async function openDir(h, at) { const all = []; for await (const x of h.values()) { const path = at + '/' + x.name; if (x.kind === 'file') { if (/\.xls[xm]$/i.test(x.name)) all.push({ file: await x.getFile(), path }); } else all.push(...await openDir(x, path)); } return all; }
+async function link(h) {
+  const same = DIR && await DIR.handle.isSameEntry(h).catch(() => false);
+  DIR = { id: same ? DIR.id : String(Date.now()), name: h.name, handle: h };
+  await db('meta', 'readwrite', (t) => t.put({ id: DIR.id, name: DIR.name, handle: h }, 'dir'));
+}
+// 연결한 폴더를 다시 훑는다. ask = 단추를 눌렀을 때만 브라우저에 허락을 묻는다
+async function sync(ask) {
+  if (!DIR || SYNCING) return null;
+  SYNCING = true; let got = null;
+  try {
+    const o = { mode: 'read' }; let p = await DIR.handle.queryPermission(o);
+    if (p !== 'granted' && ask) p = await DIR.handle.requestPermission(o);
+    DIR.state = p === 'granted' ? 'ok' : ask ? 'denied' : 'ask';
+    if (p === 'granted') { got = await add(await openDir(DIR.handle, DIR.id)); DIR.at = new Date(); }
+  } catch (e) { console.warn(e); DIR.state = e.name === 'NotFoundError' ? 'lost' : 'denied'; }
+  SYNCING = false;
+  return got;
+}
+async function refresh(ask) {
+  const seen = FILES.size, got = await sync(ask);
+  if (got && got.names.length) { show(); if (seen) toast(`새 파일 ${got.names.length}개가 들어왔습니다: ${got.names.slice(0, 3).join(', ')}${got.names.length > 3 ? ' …' : ''}`); } else { if ($('view').hidden) $('start').hidden || start(); else status(); }
+  return got;
+}
+const HOW = ['받은 파일을 모아 둔 폴더를 여기에 끌어다 놓으세요', '처음 한 번만 하면 됩니다. 다음부터는 이 화면을 열기만 하면 지금까지 낸 것이 바로 나옵니다.'];
+const say = (a, b) => { $('dropT').textContent = a; $('dropP').textContent = b; };
+const busy = (a, b) => { if ($('view').hidden) say(a, b); else $('stat').textContent = a + '  ' + b; };
+let tid; const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tid); tid = setTimeout(() => { $('toast').hidden = true; }, 6000); };
+function start() { $('view').hidden = true; $('start').hidden = false; $('bAgain').hidden = true; $('bFiles').hidden = $('back').hidden = !FILES.size; say(...HOW); }
+function show() {
+  if (!FILES.size) return start();
+  if (!MON) {
+    const months = RAW.filter((r) => r.구분 === 'META' && /^\d{4}-\d\d/.test(r.기준일 || '')).map((r) => r.기준일.slice(0, 7)).sort(), t = NOW(), now = `${t.getFullYear()}-${p2(t.getMonth() + 1)}`;
+    MON = months.length && !months.includes(now) ? months[months.length - 1] : now;
+  }
+  $('start').hidden = true; $('view').hidden = $('bAgain').hidden = $('bFiles').hidden = false; draw(); status();
+}
+function status() {
+  const n = [...FILES.values()].filter((f) => !f.off).length, hm = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`, btn = '<button type="button" class="go" id="bSync">새로 온 파일 확인</button>';
+  let t = `받은 파일 ${n}개. `;
+  if (!DIR) t += "받은 파일을 모아 둔 폴더를 이 화면에 한 번 끌어다 놓으면, 새 파일이 저절로 들어옵니다.";
+  else if (DIR.state === 'ok') t += `'${esc(DIR.name)}' 폴더에 새 파일을 넣으면 저절로 나옵니다. (${hm(DIR.at)} 확인)`;
+  else if (DIR.state === 'lost') t += `'${esc(DIR.name)}' 폴더를 찾을 수 없습니다. 폴더를 다시 끌어다 놓아 주세요. 지금까지 받은 것은 그대로 있습니다.`;
+  else if (DIR.state === 'denied') t = btn + `<span>'허용'을 눌러야 '${esc(DIR.name)}' 폴더를 볼 수 있습니다. 묻는 창이 안 나오면 폴더를 다시 끌어다 놓아 주세요.</span>`;
+  else t = btn + `<span>받은 파일 ${n}개까지 본 화면입니다. 단추를 누르고 묻는 창이 나오면 '허용'을 누르세요.</span>`;
+  if (!SAVED) t += ' <b style="color:var(--red)">이 컴퓨터에서는 저장이 막혀 있어, 창을 닫으면 다시 넣어야 합니다.</b>';
+  $('stat').innerHTML = t; if ($('bSync')) $('bSync').onclick = () => refresh(true);
+}
+// 사업장 목록: 따로 적어 두지 않았으면 지금까지 낸 곳
+const siteList = () => store.get('list', null) || [...new Map(RAW.filter((r) => r.구분 === 'META' && r.사업장코드).map((r) => [r.사업장코드, r.사업장명])).values()].map((n) => ({ name: String(n).trim() })).sort((a, b) => a.name.localeCompare(b.name));
 
 // ---------------------------------------------------------------- 계산
 let MON = '', OUT = {};
@@ -217,7 +294,7 @@ function calc(mon) {
   const q = Math.ceil(M / 3), h = M <= 6 ? 1 : 2, days = new Date(Y, M, 0).getDate();
   const per = { 월: [mon, new Date(Y, M, 0), M + '월'], '월(4~9월)': [mon, new Date(Y, M, 0), M + '월'], 분기: [`${Y}-Q${q}`, new Date(Y, q * 3, 0), q + '분기'], 반기: [`${Y}-H${h}`, new Date(Y, h * 6, 0), h === 1 ? '상반기' : '하반기'], 연: [String(Y), new Date(Y, 12, 0), Y + '년'] };
   const heads = DUE.map((d) => { const [key, end, show] = per[d.unit], due = new Date(end); due.setDate(due.getDate() + d.grace); return { ...d, key, due, show, on: d.unit !== '월(4~9월)' || (M >= 4 && M <= 9) }; });
-  const sites = store.get('sites', []).map((s) => ({ ...s, key: keyOf(s.name) })).filter((s) => s.key), skip = store.get('skip', {});
+  const sites = siteList().map((s) => ({ ...s, key: keyOf(s.name) })).filter((s) => s.key), skip = store.get('skip', {});
   const meta = RAW.filter((r) => r.구분 === 'META');
   const has = new Set(meta.map((r) => [r.양식, r.사업장코드, r.기간].join('|')));
   // 일일점검: 날짜별
@@ -267,9 +344,16 @@ function draw() {
   if (o.empty.length) w.push(`<div>사업장명이나 날짜를 안 적은 파일: ${o.empty.map(esc).join(', ')}</div>`);
   if (o.strange.length) w.push(`<div>목록에 없는 사업장: ${o.strange.map(esc).join(', ')} <button type="button" id="addS">목록에 넣기</button><br>이름을 다르게 적은 것이면, 그 사업장에 목록과 같은 이름으로 적어 달라고 하세요.</div>`);
   $('warn').hidden = !w.length; $('warn').innerHTML = w.join('');
-  if (o.strange.length) $('addS').onclick = () => { store.set('sites', [...store.get('sites', []), ...o.strange.map((n) => ({ name: String(n).trim() }))]); draw(); };
+  if (o.strange.length) $('addS').onclick = () => { store.set('list', [...siteList(), ...o.strange.map((n) => ({ name: String(n).trim() }))]); draw(); };
+  const lack = o.board.flat().filter((c) => c[1] === 'no').length, over = o.acts.filter((a) => a.late).length, hot = o.docs.filter((d) => d.hot).length, came = o.sites.filter((s) => RAW.some((r) => r.구분 === 'META' && r.사업장코드 === s.key && String(r.기준일).startsWith(MON))).length;
+  const holes = o.sites.reduce((n, s) => { const c = o.cal[s.key]; if (!c) return n; for (let d = 1; d <= o.days; d++) if (!c[d] && new Date(o.Y, o.M - 1, d) < o.today) n++; return n; }, 0);
+  const tile = (to, name, num, unit, bad, badT, okT) => `<button type="button" data-to="${to}">${name}<b>${num}<small>${unit}</small></b><i class="${bad ? 'no' : 'ok'}">${bad ? badT : okT}</i></button>`;
+  $('tiles').innerHTML = tile('s1', '이달에 낸 사업장', came, ` / ${o.sites.length}곳`, came < o.sites.length, `${o.sites.length - came}곳 아직`, '모두 냄') + tile('s1', '마감 지나고 안 낸 것', lack, '개', lack, '확인 필요', '없음') +
+    tile('s2', '일일점검 빠진 날', holes, '일', holes, '확인 필요', '없음') + tile('s3', '기한 지난 고칠 것', over, '건', over, '확인 필요', '없음') + tile('s5', '사고·작업중지', hot, '건', hot, '내용 보기', '없음');
+  document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => $(b.dataset.to).scrollIntoView({ behavior: 'smooth' }); });
   const red = o.board.flat().filter((c) => c[1] === 'no').length;
   $('d1').textContent = red ? `안 낸 것이 ${red}개 있습니다. 빨간 칸을 누르면 담당자가 나옵니다.` : '지금까지 마감된 것은 모두 받았습니다.';
+  if (!store.get('list', null)) $('d1').textContent += " 한 번도 안 낸 곳까지 보려면 위 '사업장 목록'에 전체 사업장을 적어 두세요.";
   $('t1').innerHTML = `<table><tr><th class="name">사업장</th>${o.heads.map((d) => `<th>${d.label}<small>${d.on ? d.show : ''}</small><small>${d.on ? md(d.due) : '여름만'}</small></th>`).join('')}</tr>` +
     o.sites.map((s, i) => `<tr><td class="name">${esc(s.name)}</td>${o.board[i].map(([t, c], j) => `<td class="${c}${o.heads[j].col !== '표지' && o.heads[j].on ? ' can' : ''}" ${o.heads[j].col !== '표지' && o.heads[j].on ? `tabindex="0" data-c="${i},${j}"` : c === 'no' ? `tabindex="0" data-c="${i},${j}"` : ''}>${t}</td>`).join('')}</tr>`).join('') + '</table>';
   const dl = Array.from({ length: o.days }, (_, i) => i + 1), dow = (d) => new Date(o.Y, o.M - 1, d).getDay();
@@ -346,45 +430,71 @@ function save() {
     { name: '적은 내용 전부', w: [20, 12, 22, 34, 44, 8, 30, 30, 12], rows: [['사업장', '날짜', '양식', '항목', '적은 것', '판정', '무슨 문제', '어떻게 했나', '고친 날'], ...o.docs.flatMap((d) => d.rows.filter((r) => r.구분 !== 'META').map((r) => [d.site, d.date, d.name, r.항목명 ?? '', r.값 ?? '', r.판정 ?? '', r.비고 ?? '', r.조치내용 ?? '', r.조치완료일 ?? '']))] },
     { name: `${o.Y}년 건수`, w: [18, ...Array(13).fill(7)], rows: [['구분', ...dl.slice(0, 12).map((m) => m + '월'), '합계'], ...o.year.map(([l, ...n]) => [l, ...n, n.reduce((a, b) => a + b, 0)])] },
   ]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전 모아보기 ${MON}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전 대시보드 ${MON}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
 }
 
 // ---------------------------------------------------------------- 단추
 const move = (n) => { const [y, m] = MON.split('-').map(Number), d = new Date(y, m - 1 + n, 1); MON = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; draw(); };
 $('mPrev').onclick = () => move(-1); $('mNext').onclick = () => move(1);
 $('bXls').onclick = save; $('bPrint').onclick = () => print();
-$('bAgain').onclick = () => { $('start').hidden = false; $('view').hidden = true; $('bAgain').hidden = true; };
-for (const id of ['fFiles', 'fDir']) $(id).onchange = (e) => { load([...e.target.files]); e.target.value = ''; };
-$('bSites').onclick = () => { $('tSites').value = store.get('sites', []).map((s) => [s.name, s.who, s.tel].filter(Boolean).join(', ')).join('\n'); $('dSites').showModal(); };
-$('oNo').onclick = () => $('dDoc').close(); $('sNo').onclick = () => $('dSites').close(); $('cNo').onclick = () => $('dCell').close();
-$('sOk').onclick = () => { const seen = new Set(); store.set('sites', $('tSites').value.split('\n').map((l) => l.split(/[,\t]/).map((x) => x.trim())).filter(([n]) => n && !seen.has(keyOf(n)) && seen.add(keyOf(n))).map(([name, who, tel]) => ({ name, who, tel }))); $('dSites').close(); if (!$('view').hidden) draw(); };
-async function walk(en) { if (en.isFile) return [await new Promise((a, b) => en.file(a, b))]; const rd = en.createReader(), all = []; for (;;) { const l = await new Promise((a, b) => rd.readEntries(a, b)); if (!l.length) break; for (const x of l) all.push(...await walk(x)); } return all; }
-addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('on'); });
-addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('on'); });
-// 저장해 둔 파일로 열면(file://) 크롬·엣지가 예전 방식(entry.file)을 막으므로, 파일은 그대로 받고 폴더는 새 방식(handle)부터 써 본다.
-async function openDir(h) { const all = []; for await (const x of h.values()) all.push(...(x.kind === 'file' ? [await x.getFile()] : await openDir(x))); return all; }
-async function dropped(it) {
-  if (!it.dir) return it.file ? [it.file] : [];
-  try { const h = await it.handle; if (h) return await openDir(h); } catch (e) { console.warn(e); }
-  return walk(it.entry);
+$('bAgain').onclick = start; $('bBack').onclick = show;
+async function take(l) {                                                    // 손으로 넣은 파일
+  const got = await add(l.map((file) => ({ file })));
+  if (!got.total) { if ($('view').hidden) say('엑셀 파일을 못 찾았습니다', '사업장에서 받은 .xlsx 파일이나, 그 파일이 든 폴더를 놓아 주세요.'); else { status(); toast('엑셀 파일을 못 찾았습니다'); } return; }
+  if (!$('view').hidden) toast(got.names.length ? `파일 ${got.names.length}개를 넣었습니다` : '이미 들어 있는 파일입니다');
+  show();
 }
+for (const id of ['fFiles', 'fDir']) $(id).onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; take(l); };
+$('bDir').onclick = async () => {
+  if (!window.showDirectoryPicker) return $('fDir').click();
+  let h; try { h = await showDirectoryPicker({ id: 'hds', mode: 'read' }); } catch (e) { if (e.name !== 'AbortError') $('fDir').click(); return; }
+  await linked(h);
+};
+async function linked(h) {
+  while (SYNCING) await new Promise((r) => setTimeout(r, 100));
+  await link(h); const got = await refresh(true);
+  if (got && !got.total && !FILES.size) say('이 폴더에는 아직 엑셀 파일이 없습니다', '폴더는 기억해 두었습니다. 받은 파일을 이 폴더에 넣으면 저절로 나옵니다.'); else show();
+}
+function files() {
+  const l = [...FILES.values()].sort((a, b) => b.mtime - a.mtime), nm = (f) => (f.rows.find((r) => !blank(r.사업장명)) || {}).사업장명 || '';
+  $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장한 날</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '못 연 파일' : esc(nm(f)) || '이름 없음'}</td><td>${ymd(new Date(f.mtime))}</td><td><button type="button" data-f="${i}">${f.off ? '다시 넣기' : '빼기'}</button></td></tr>`).join('') + '</table>';
+  $('lFiles').querySelectorAll('[data-f]').forEach((b) => { b.onclick = async () => { const f = l[b.dataset.f]; f.off = !f.off; await db('files', 'readwrite', (t) => t.put(f)); rebuild(); if (!$('view').hidden) { draw(); status(); } files(); }; });
+}
+$('bFiles').onclick = () => { files(); $('dFiles').showModal(); }; $('fNo').onclick = () => $('dFiles').close();
+$('fClear').onclick = async () => { if (confirm('화면에서 모두 비울까요? 폴더에 있는 원래 파일은 지워지지 않습니다.')) { $('dFiles').close(); await clearAll(); } };
+$('bSites').onclick = () => { $('tSites').value = siteList().map((s) => [s.name, s.who, s.tel].filter(Boolean).join(', ')).join('\n'); $('dSites').showModal(); };
+$('oNo').onclick = () => $('dDoc').close(); $('sNo').onclick = () => $('dSites').close(); $('cNo').onclick = () => $('dCell').close();
+$('sOk').onclick = () => { const seen = new Set(); store.set('list', $('tSites').value.split('\n').map((l) => l.split(/[,\t]/).map((x) => x.trim())).filter(([n]) => n && !seen.has(keyOf(n)) && seen.add(keyOf(n))).map(([name, who, tel]) => ({ name, who, tel }))); if (!store.get('list', []).length) store.set('list', null); $('dSites').close(); if (!$('view').hidden) draw(); };
+async function walk(en) { if (en.isFile) return [await new Promise((a, b) => en.file(a, b))]; const rd = en.createReader(), all = []; for (;;) { const l = await new Promise((a, b) => rd.readEntries(a, b)); if (!l.length) break; for (const x of l) all.push(...await walk(x)); } return all; }
+const hover = (on) => { $('drop').classList.toggle('on', on); $('over').hidden = !on || $('view').hidden; };
+addEventListener('dragover', (e) => { e.preventDefault(); hover(true); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) hover(false); });
+// 저장해 둔 파일로 열면(file://) 크롬·엣지가 예전 방식(entry.file)을 막으므로, 파일은 그대로 받고 폴더는 새 방식(handle)부터 써 본다.
 addEventListener('drop', async (e) => {
-  e.preventDefault(); $('drop').classList.remove('on');
+  e.preventDefault(); hover(false);
   const items = [...e.dataTransfer.items].filter((i) => i.kind === 'file').map((i) => {
     const entry = i.webkitGetAsEntry ? i.webkitGetAsEntry() : null, dir = !!entry && entry.isDirectory;
     return { entry, dir, file: dir ? null : i.getAsFile(), handle: dir && i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null };
   });
   if (!items.length) return;
-  $('view').hidden = true; $('start').hidden = false; $('dropT').textContent = '읽는 중…'; $('dropP').textContent = '';
-  let files;
-  try { files = (await Promise.all(items.map(dropped))).flat(); } catch (err) {
-    console.warn(err);
-    $('dropT').textContent = '이 폴더는 바로 열 수 없습니다';
-    $('dropP').textContent = "아래 '폴더 고르기'를 눌러 그 폴더를 골라 주세요. 폴더를 열어 파일을 모두 잡고 끌어다 놓아도 됩니다.";
-    return;
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  const loose = items.filter((i) => i.file).map((i) => i.file);
+  for (const it of items.filter((i) => i.dir)) {
+    const h = await it.handle;
+    if (h) { await linked(h); continue; }
+    try { loose.push(...await walk(it.entry)); } catch (err) { console.warn(err); start(); say('이 폴더는 바로 열 수 없습니다', "아래 '폴더 고르기'를 눌러 그 폴더를 골라 주세요. 폴더를 열어 파일을 모두 잡고 끌어다 놓아도 됩니다."); return; }
   }
-  load(files);
+  if (loose.length) await take(loose);
 });
 let OLD = false; try { new DecompressionStream('deflate-raw'); } catch { OLD = true; }
 if (OLD) { $('dropT').textContent = '이 창에서는 열 수 없습니다'; $('dropP').textContent = '크롬이나 엣지로 열어 주세요.'; }
+// 열자마자: 저장해 둔 것을 먼저 보여 주고, 그다음 폴더에 새로 온 파일을 찾는다
+const READY = (async () => {
+  if (OLD) return;
+  for (const f of await db('files', 'readonly', (t) => t.getAll()) || []) FILES.set(f.id, f);
+  const d = await db('meta', 'readonly', (t) => t.get('dir')); if (d) DIR = d;
+  rebuild(); if (FILES.size) show(); if (DIR) await refresh(false);
+  const look = () => { if (DIR && DIR.state === 'ok' && !document.hidden) refresh(false); };
+  setInterval(look, 15000); addEventListener('focus', look);
+})();
 </script></body></html>

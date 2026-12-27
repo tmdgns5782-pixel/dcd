@@ -107,9 +107,9 @@ function cardHtml(s) {
     case 'folder':
       return `<div class="win"><div class="win-hd">📁 안전장부 받은 파일</div>${flist(FILES)}</div>`;
     case 'openhtml':
-      return `<div class="desk"><div class="ico"><span class="fold">📁</span><b>안전장부 받은 파일</b></div><div class="ico pick"><span class="web">e</span><b>본사용_모아보기</b>${CUR}</div></div>`;
-    case 'again':
-      return `<div class="copy"><div class="paper on"><span class="xl">X</span><b>새로 받은 파일</b><small>폴더에 넣기</small></div><div class="arr">→</div><div class="paper"><span class="fold">📁</span><b>폴더</b><small>안전장부 받은 파일</small></div><div class="arr">→</div><div class="paper"><span class="web">e</span><b>모아보기</b><small>끌어다 놓기</small></div></div>`;
+      return `<div class="desk"><div class="ico"><span class="fold">📁</span><b>안전장부 받은 파일</b></div><div class="ico pick"><span class="web">e</span><b>본사용_대시보드</b>${CUR}</div></div>`;
+    case 'allow':
+      return `<div class="win dlg"><div class="dlg-bd"><b>파일을 보도록 허용할까요?</b><p style="margin:18px 0 0;color:#5b6078">'안전장부 받은 파일' 폴더에 있는 파일을 봅니다.</p><div class="btns"><span class="b">허용 안함</span><span class="b pri" style="outline:6px solid #e03024;outline-offset:5px">허용</span></div></div></div>`;
   }
   throw new Error(s.t);
 }

@@ -1,4 +1,4 @@
-"""모든 양식의 모든 칸을 채운 파일 하나를 모아보기 화면에 넣어, 적은 내용이 빠짐없이 보이는지 확인한다(1분 안쪽).
+"""모든 양식의 모든 칸을 채운 파일 하나를 대시보드 화면에 넣어, 적은 내용이 빠짐없이 보이는지 확인한다(1분 안쪽).
 
   python3 test_all_forms.py
 """
@@ -18,7 +18,7 @@ import test_e2e as T  # noqa: E402
 
 WORK = Path(os.environ['HQ_E2E_DIR'])
 HERE = Path(__file__).resolve().parent
-VIEW = HERE / '배포' / '본사용_모아보기.html'
+VIEW = HERE / '배포' / '본사용_대시보드.html'
 SITE, MON = '강남 오피스타워', datetime(2026, 11, 1)
 
 

@@ -1,4 +1,4 @@
-// 파일 하나를 모아보기에 넣고, 목록의 모든 줄을 눌러 화면에 나온 글을 모아 낸다(test_all_forms.py 가 부른다).
+// 파일 하나를 대시보드에 넣고, 목록의 모든 줄을 눌러 화면에 나온 글을 모아 낸다(test_all_forms.py 가 부른다).
 import { createRequire } from 'node:module';
 import path from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');

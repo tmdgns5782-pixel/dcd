@@ -600,7 +600,7 @@ def main():
         for k, want in exp2.items():
             check(board(w2['제출현황'], k) == want, f'{ref:%Y-%m} {k} {board(w2["제출현황"], k)}')
 
-    print('   모아보기 화면(같은 파일을 끌어다 놓았을 때)')
+    print('   대시보드 화면(같은 파일을 끌어다 놓았을 때)')
     for n in made:                                      # 계산한 사본에 원래 저장 시각을 준다
         os.utime(calc / n, (inbox / n).stat().st_mtime and ((inbox / n).stat().st_mtime,) * 2)
     shutil.copy(inbox / BROKEN, calc / BROKEN)

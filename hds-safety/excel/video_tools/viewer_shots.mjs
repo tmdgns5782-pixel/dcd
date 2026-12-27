@@ -1,4 +1,4 @@
-// 모아보기 화면을 보기 좋은 견본 자료로 띄워 장면 그림을 뽑는다 → shots.json 에 더한다.
+// 대시보드 화면을 보기 좋은 견본 자료로 띄워 장면 그림을 뽑는다 → shots.json 에 더한다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -8,7 +8,7 @@ fs.mkdirSync(D, { recursive: true });
 const shots = JSON.parse(fs.readFileSync(path.join(V, 'shots.json'), 'utf8'));
 const br = await chromium.launch(), S = 2;
 const pg = await (await br.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: S })).newPage();
-await pg.goto('file://' + encodeURI('/home/user/dcd/hds-safety/excel/배포/본사용_모아보기.html') + '?today=2026-12-08');
+await pg.goto('file://' + encodeURI('/home/user/dcd/hds-safety/excel/배포/본사용_대시보드.html') + '?today=2026-12-08');
 await pg.addStyleTag({ content: `@font-face{font-family:Pretendard;src:url('file:///home/user/dcd/fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920}` });
 await pg.evaluate(() => document.fonts.load('600 16px Pretendard'));
 async function shot(tag, view, marks = {}) {
@@ -26,7 +26,7 @@ await shot('v_drag', ['header', '.how'], { drop: '#drop h2' });
 await pg.evaluate(() => {
   document.querySelector('#drop').classList.remove('on');
   const names = ['강남 오피스타워', '여의도 금융센터', '판교 R&D센터', '잠실 물류센터'], who = ['김안전', '이보건', '박현장', '최점검'];
-  store.set('sites', names.map((name, i) => ({ name, who: who[i], tel: `010-0000-000${i + 1}` })));
+  sync = async () => null; store.set('list', names.map((name, i) => ({ name, who: who[i], tel: `010-0000-000${i + 1}` })));
   const R = [], add = (n, form, per, day, kind = 'META', x = {}) => R.push({ 양식: form, 양식명: x.t || form, 사업장코드: keyOf(names[n]), 사업장명: names[n], 기간: per, 기준일: day, 구분: kind, 문서키: [n, form, per, day].join('_'), 파일명: '견본.xlsx', ...x });
   const M = '2026-11', d1 = M + '-01';
   for (const n of [0, 1, 3]) { add(n, '표지', M, d1); add(n, 'F07', M, d1); }
@@ -48,10 +48,11 @@ await pg.evaluate(() => {
   put(0, 'N3', M, '2026-11-19', [['workTypes', '작업유형', '고소작업'], ['location', '작업 장소', '옥상'], ['content', '작업 내용', '배수구 청소']]);
   put(0, 'N1', '2026-H2', '2026-11-12', [['course', '교육 과정', '정기교육'], ['eduTitle', '교육명', '겨울철 미끄럼·화재 예방'], ['attendCount', '참석 인원', 12]]);
   for (const [n, h] of [[0, 12], [1, 27]]) put(n, 'F09', M, d1, [['headcount', '월말 재적인원', h], ['incidents', '재해 발생 건수', n], ['nearMiss', '아차사고 건수', n ? 0 : 1]]);
-  RAW = R; MON = M; document.querySelector('#start').hidden = true; document.querySelector('#view').hidden = false; document.querySelector('#bAgain').hidden = false; draw();
+  names.forEach((n, i) => { const rows = R.filter((r) => r.사업장명 === n); if (rows.length) FILES.set('f' + i, { id: 'f' + i, name: n + ' 11월.xlsx', mtime: Date.parse('2026-12-0' + (i + 1)), rows, bad: false, off: false }); }); DIR = { id: '1', name: '안전장부 받은 파일', state: 'ok', at: new Date('2026-12-08T09:10') }; rebuild(); MON = M; show();
 });
-const top = ['header', '#s1'];
-await shot('v_board', top, { red: '#t1 td.no' });
+const top = ['header', '#tiles'];
+await shot('v_tiles', ['header', '#s1'], { tiles: '#tiles' });
+await shot('v_board', ['#s1', '#s2'], { red: '#t1 td.no' });
 await pg.click('#t1 td.no >> nth=1');
 { // 창이 떠 있는 화면은 보이는 만큼만
   const f = path.join(D, 'v_cell.png'); await pg.screenshot({ path: f }); const b = await pg.locator('#dCell').boundingBox();
@@ -68,8 +69,13 @@ await pg.click('#oNo');
 await shot('v_year', '#s4', { nov: '#t4 td:nth-child(12)' });
 await shot('v_month', top, { mon: '.month' });
 await shot('v_xls', top, { xls: '#bXls' });
+await pg.evaluate(() => toast('새 파일 1개가 들어왔습니다: 판교 11월.xlsx')); await pg.evaluate(() => { document.querySelector('#toast').style.cssText = 'position:absolute;top:330px;bottom:auto'; });
+await shot('v_new', ['header', '#s1'], { toast: '#toast' });
+await pg.evaluate(() => { document.querySelector('#toast').hidden = true; DIR.state = 'ask'; status(); });
+await shot('v_ask', ['header', '#tiles'], { btn: '#bSync' });
+await pg.evaluate(() => { DIR.state = 'ok'; status(); });
 await pg.evaluate(() => { BAD = ['잠실 11월 (암호).xlsx']; const r = { ...RAW[0], 사업장코드: '강남타워', 사업장명: '강남 타워', 문서키: 'x' }; RAW.push(r); draw(); });
-await shot('v_warn', top, { warn: '#warn' });
+await shot('v_warn', ['header', '#warn'], { warn: '#warn' });
 await pg.click('#bSites');
 { const f = path.join(D, 'v_sites.png'); await pg.screenshot({ path: f }); const b = await pg.locator('#dSites').boundingBox();
   shots.v_sites = { pages: [f], boxes: { view: [0, 0, 0, 1400 * S, 860 * S], dlg: [0, b.x * S, b.y * S, (b.x + b.width) * S, (b.y + b.height) * S].map(Math.round) } }; }

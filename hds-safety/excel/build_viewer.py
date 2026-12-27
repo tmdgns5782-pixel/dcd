@@ -1,4 +1,4 @@
-"""본사용_모아보기.html — 사업장 파일을 끌어다 놓으면 누가 안 냈는지·안 고친 것·월별 건수를 바로 보여 주는 한 장짜리 화면.
+"""본사용_대시보드.html — 받은 파일 폴더를 한 번 연결해 두면, 열 때마다 누가 안 냈는지·안 고친 것·온 양식을 보여 주는 대시보드.
 
   python3 excel/build_viewer.py
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import build_hq as H
 
 OUT = Path(__file__).resolve().parent / '배포'
-FILE_NAME = '본사용_모아보기.html'
+FILE_NAME = '본사용_대시보드.html'
 
 
 def build(out=OUT / FILE_NAME):
