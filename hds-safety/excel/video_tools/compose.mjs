@@ -88,7 +88,7 @@ function shotHtml(s) {
 
 const XL = '<span class="xl">X</span>';
 const CUR = '<svg class="cur" viewBox="0 0 24 24" width="84" height="84"><path d="M4 2l15 12h-7l4 8-3.4 1.6-4-8L4 20z" fill="#fff" stroke="#14183c" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-const FILES = ['강남 11월', '여의도 금융센터 2026-11', '일일점검', '일일점검 (1)', '일일점검 (2)', '잠실 안전장부 최종', '사업장용_안전장부', '11월 보고 (수정)'];
+const FILES = ['강남 11월', '여의도 금융센터 2026-11', '판교 11월', '안전장부 분당', '사업장용_안전장부 (1)', '잠실 안전장부 최종', '사업장용_안전장부', '11월 보고 (수정)'];
 const flist = (l) => `<div class="flist">${l.map((f) => `<div>${XL}${f}.xlsx</div>`).join('')}</div>`;
 function cardHtml(s) {
   switch (s.t) {

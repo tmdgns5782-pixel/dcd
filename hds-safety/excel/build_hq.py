@@ -33,7 +33,7 @@ import hdsxl as X
 from hdsxl import B_ALL, CALC, CENTER, INK, MUTED, NAVY, RED, TINT, box, fill, font
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / '배포' / '엑셀로만_취합할_때'      # 보통은 본사용_모아보기.html 을 쓴다
+OUT = HERE / '보관_안주는파일'      # 의뢰인에게는 본사용_모아보기.html 을 준다
 M_FILE = HERE / 'hq_query.m'
 FILE_NAME = '본사용_취합관리.xlsx'
 

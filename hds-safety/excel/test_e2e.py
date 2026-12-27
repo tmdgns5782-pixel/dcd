@@ -244,7 +244,7 @@ def make_inbox(inbox):
     @job('일일점검.xlsx', '일일점검 (1).xlsx', '일일점검 (2).xlsx')
     def s6():
         for nm, d, extra in (('일일점검.xlsx', 2, {'all': '○'}), ('일일점검 (1).xlsx', 3, {10: '△', 11: '×'}), ('일일점검 (2).xlsx', 3, {10: '△', 11: '×', 'fix': 1})):
-            wb = openpyxl.load_workbook(OUT / D.FILE_NAME)
+            wb = openpyxl.load_workbook(D.OUT / D.FILE_NAME)
             ws = wb[D.TAB]
             fix = extra.pop('fix', None)
             for k, v in dict(site=PG, date=datetime(2026, 11, d), writer='박현장', attend=9, **{str(a): b for a, b in extra.items()}).items():

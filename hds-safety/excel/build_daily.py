@@ -27,7 +27,10 @@ CELL = {}
 T_RES, T_NOTE, T_DONE = 14, 16, 22          # 판정 / 문제와 한 조치 / 고친 날 첫 열
 
 
-def build(out=B.OUT / FILE_NAME):
+OUT = B.OUT.parent / '보관_안주는파일'      # 의뢰인이 매일 보내는 방식을 원할 때만 꺼내 쓴다
+
+
+def build(out=OUT / FILE_NAME):
     CELL.clear()
     wb = Workbook()
     lists = X.Lists(wb)
