@@ -38,6 +38,16 @@ await pg.evaluate(() => {
   act(0, '일일점검', '2026-11-05', '11. 비상구·피난통로', '주의', '박스 쌓임', '2026-11-05'); act(0, '일일점검', '2026-11-09', '10. 소화기', '불량', '압력 부족', '2026-11-10');
   for (const [n, f, day] of [[0, 'F02', '2026-11-08'], [1, 'F02', '2026-10-14'], [3, 'F04', '2026-09-22'], [0, 'N3', '2026-11-19'], [1, 'N3', '2026-10-07'], [1, 'F05', '2026-08-11']]) add(n, f, day.slice(0, 7), day);
   add(0, 'N1', '2026-H2', '2026-11-12', '기본', { 항목코드: 'eduDate', 값: '2026-11-12' }); add(1, 'N1', '2026-H2', '2026-10-20', '기본', { 항목코드: 'eduDate', 값: '2026-10-20' });
+  // 이번 달에 온 양식의 내용
+  const names2 = { F04: '재해·사고 보고서', F02: '열린안전소통센터 보고서', N3: '사전작업 허가서', N1: '안전보건교육 계획·실시', F09: '월간 안전보건현황 보고', F05: '안전수칙 위반 보고서', F08B: '보호구·장비 분기 보유 실사', N4: '분기 사업장 점검표', F01: '위험성평가서' };
+  for (const r of R) { if (names2[r.양식] && r.구분 === 'META') r.양식명 = names2[r.양식]; r.작성자 = who[names.indexOf(r.사업장명)]; }
+  const put = (n, form, per, day, l) => { for (const [id, k, v] of l) add(n, form, per, day, '기본', { t: names2[form], 항목코드: id, 항목명: k, 값: v, 작성자: who[n] }); };
+  add(1, 'F04', M, '2026-11-20', 'META', { t: names2.F04, 작성자: who[1] });
+  put(1, 'F04', M, '2026-11-20', [['kind', '구분', '재해'], ['occurredAt', '발생 일시', '2026-11-20 07:40'], ['reportedAt', '본사 최초 보고 일시', '2026-11-20 08:05'], ['place', '장소', '지하 1층 주차장 경사로'], ['accType', '재해형태', '넘어짐'], ['injuredCount', '부상자 수', 1], ['injurySeverity', '부상 정도(가장 심한 사람 기준)', '손목 염좌, 통원 치료'], ['firstAid', '즉시 조치', '냉찜질 뒤 병원 이송, 경사로 물기 제거'], ['client', '고객사 통보', '통보함'], ['overview', '사고 개요', '아침 순찰 중 경사로 물기에 미끄러져 손을 짚음'], ['causeNote', '원인 분석 요약', '새벽 물청소 뒤 물기를 닦지 않음'], ['futurePlan', '앞으로 계획', '물청소 뒤 미끄럼 주의 표지 세우기, 미끄럼 방지 테이프 붙이기']]);
+  put(0, 'F02', M, '2026-11-08', [['kind', '구분', '아차사고'], ['place', '장소', '3층 계단'], ['content', '내용', '계단 난간이 흔들려 넘어질 뻔함']]);
+  put(0, 'N3', M, '2026-11-19', [['workTypes', '작업유형', '고소작업'], ['location', '작업 장소', '옥상'], ['content', '작업 내용', '배수구 청소']]);
+  put(0, 'N1', '2026-H2', '2026-11-12', [['course', '교육 과정', '정기교육'], ['eduTitle', '교육명', '겨울철 미끄럼·화재 예방'], ['attendCount', '참석 인원', 12]]);
+  for (const [n, h] of [[0, 12], [1, 27]]) put(n, 'F09', M, d1, [['headcount', '월말 재적인원', h], ['incidents', '재해 발생 건수', n], ['nearMiss', '아차사고 건수', n ? 0 : 1]]);
   RAW = R; MON = M; document.querySelector('#start').hidden = true; document.querySelector('#view').hidden = false; document.querySelector('#bAgain').hidden = false; draw();
 });
 const top = ['header', '#s1'];
@@ -50,6 +60,11 @@ await pg.click('#t1 td.no >> nth=1');
 await pg.click('#cNo');
 await shot('v_cal', '#s2', { cal: '#t2 tr:nth-child(5)' });
 await shot('v_acts', '#s3', { late: '#t3 td:last-child' });
+await shot('v_docs', '#s5', { hot: '#t5 tr.hot' });
+await pg.click('#t5 tr.hot');
+{ const f = path.join(D, 'v_doc.png'); await pg.screenshot({ path: f }); const b = await pg.locator('#dDoc').boundingBox();
+  shots.v_doc = { pages: [f], boxes: { view: [0, 0, 0, 1400 * S, 860 * S], dlg: [0, b.x * S, b.y * S, (b.x + b.width) * S, (b.y + b.height) * S].map(Math.round) } }; }
+await pg.click('#oNo');
 await shot('v_year', '#s4', { nov: '#t4 td:nth-child(12)' });
 await shot('v_month', top, { mon: '.month' });
 await shot('v_xls', top, { xls: '#bXls' });

@@ -43,7 +43,9 @@ td.can{cursor:pointer}
 .cal .sun{color:var(--red)}.cal .sat{color:#2350b8}
 .done{color:var(--sub);text-align:center;padding:28px}
 dialog{border:0;border-radius:16px;padding:26px;max-width:620px;width:94vw;box-shadow:0 20px 60px rgba(20,24,60,.3)}dialog::backdrop{background:rgba(20,24,60,.4)}
-dialog h2{margin-bottom:8px}textarea{width:100%;height:300px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+dialog h2{margin-bottom:8px}#dDoc{max-width:900px}#oB{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#oB th,#oB td{text-align:left;white-space:normal;vertical-align:top}#oB th{width:32%;font-weight:600}#oB h3{font-size:16px;margin:0;padding:12px 10px 8px;border-bottom:1px solid var(--line)}#oB table.many th{width:auto}
+tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visible{outline:3px solid #8ea0ee;outline-offset:-3px}tr.hot td:nth-child(3){color:var(--red);font-weight:800}
+textarea{width:100%;height:300px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 @media(max-width:800px){.how{grid-template-columns:1fr;gap:14px}main{padding:18px 14px 60px}header{padding:12px 14px}#drop{padding:34px 14px}}
 @media print{header,.bar button,.noprint,#drop{display:none!important}main{padding:0;max-width:none}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}table{font-size:11px}th,td{padding:4px}}
@@ -65,6 +67,7 @@ dialog h2{margin-bottom:8px}textarea{width:100%;height:300px;border:1px solid va
   <section id="s1"><h2>누가 안 냈나</h2><p class="desc" id="d1"></p><div class="wrap" id="t1"></div></section>
   <section id="s2"><h2>일일점검을 며칠 했나</h2><p class="desc">○ 문제 없음 · <b style="color:var(--red)">!</b> 문제가 있었던 날 · 빨간 빈칸은 빠진 날</p><div class="wrap" id="t2"></div></section>
   <section id="s3"><h2>아직 안 고친 것</h2><p class="desc" id="d3"></p><div class="wrap" id="t3"></div></section>
+  <section id="s5"><h2>이번 달에 온 양식</h2><p class="desc" id="d5"></p><div class="wrap" id="t5"></div></section>
   <section id="s4"><h2 id="h4"></h2><p class="desc">보고서에 옮겨 적을 때 보면 됩니다.</p><div class="wrap" id="t4"></div></section>
 </div>
 </main>
@@ -72,6 +75,7 @@ dialog h2{margin-bottom:8px}textarea{width:100%;height:300px;border:1px solid va
 <textarea id="tSites" placeholder="강남 오피스타워, 김안전, 010-0000-0000&#10;여의도 금융센터, 이보건, 010-0000-0000"></textarea>
 <div class="row"><button type="button" id="sNo">취소</button><button type="button" class="go" id="sOk">저장</button></div></dialog>
 <dialog id="dCell"><h2 id="cT"></h2><p class="desc" id="cP"></p><div class="row"><button type="button" id="cOk"></button><button type="button" class="go" id="cNo">닫기</button></div></dialog>
+<dialog id="dDoc"><h2 id="oT"></h2><p class="desc" id="oP"></p><div id="oB"></div><div class="row"><button type="button" class="go" id="oNo">닫기</button></div></dialog>
 <script>
 if (!window.Promise || !window.fetch) { document.getElementById('dropT').innerHTML = '이 창에서는 열 수 없습니다'; document.getElementById('dropP').innerHTML = '파일을 오른쪽 단추로 눌러 연결 프로그램에서 크롬이나 엣지를 골라 주세요.'; }
 </script>
@@ -191,6 +195,23 @@ async function load(files) {
 let MON = '', OUT = {};
 const day = (s) => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const ymd = (d) => d ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : '';
+// 양식마다 한 줄로 보여 줄 칸. [칸, 앞말, 뒷말]
+const BRIEF = {
+  F04: ['kind', 'accType', 'place', 'overview', ['injuredCount', '부상 ', '명']], F10: ['place', 'stoppedTask', 'situation'], F05: ['place', 'vtype', 'detail'], F02: ['kind', 'place', 'content'],
+  N3: ['workTypes', 'location', 'content'], N1: ['course', 'eduTitle', ['attendCount', '참석 ', '명']], N2: ['drillTitle', 'scenario', ['partCount', '참여 ', '명']], F03: ['kind', 'reason', 'desc'],
+  F01: ['evalType', 'method'], F01B: ['meetName', 'meetPurpose', ['attendCount', '참석 ', '명']], F09: [['headcount', '인원 ', '명'], ['incidents', '재해 ', '건'], ['nearMiss', '아차사고 ', '건'], ['hqRequestDetail', '본사에 요청: ', '']],
+  F06: ['inspType', 'alert', ['feelsLike', '체감 ', '℃']], N4: ['quarter', 'opinion'], F10B: ['half', 'opinion'], F08B: [['machineList', '위험기계: ', '']],
+};
+function brief(form, rows) {
+  const val = new Map(rows.filter((r) => r.구분 === '기본' || r.구분 === '요약').map((r) => [r.항목코드, r.값]));
+  let out = (BRIEF[form] || []).map((x) => Array.isArray(x) ? x : [x, '', '']).filter(([k]) => !blank(val.get(k))).map(([k, a, b]) => a + val.get(k) + b);
+  const list = rows.filter((r) => (r.구분 === '목록' || form === 'F08B') && /품목/.test(r.항목명)).map((r) => r.값);
+  if (list.length) out.push([...new Set(list)].slice(0, 4).join(', ') + (list.length > 1 ? ` (${list.length}줄)` : ''));
+  if (!out.length) out = rows.filter((r) => r.구분 === '기본').slice(0, 3).map((r) => `${r.항목명} ${r.값}`);
+  for (const j of ['주의', '불량']) { const n = rows.filter((r) => (r.구분 === '점검' || r.구분 === '조치') && r.판정 === j).length; if (n) out.push(`${j} ${n}건`); }
+  const t = out.join(' · ');
+  return t.length > 140 ? t.slice(0, 140) + '…' : t;
+}
 function calc(mon) {
   const [Y, M] = mon.split('-').map(Number), t = NOW(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
   const q = Math.ceil(M / 3), h = M <= 6 ? 1 : 2, days = new Date(Y, M, 0).getDate();
@@ -224,10 +245,16 @@ function calc(mon) {
     if (kind === 'N1' || kind === 'N2') return RAW.filter((r) => r.양식 === kind && r.구분 === '기본' && r.항목코드 === (kind === 'N1' ? 'eduDate' : 'drillDate') && String(r.값).startsWith(`${Y}-${p2(m)}`)).length;
     return of(kind);
   })]);
+  // 이번 달에 온 양식(일일점검은 위 날짜 표에 있으므로 뺀다). 사고·작업중지가 맨 위.
+  const group = new Map();
+  for (const r of RAW) { const k = r.양식 + '|' + r.문서키 + '|' + r.파일명; group.has(k) ? group.get(k).push(r) : group.set(k, [r]); }
+  const docs = [...group.values()].map((rows) => ({ rows, m: rows.find((r) => r.구분 === 'META') })).filter(({ m }) => m && m.양식 !== '표지' && m.양식 !== 'F07' && String(m.기준일 || '').startsWith(mon))
+    .map(({ rows, m }) => ({ rows, form: m.양식, name: m.양식명, site: m.사업장명 || '(이름 없음)', date: m.기준일, who: m.작성자, file: m.파일명, hot: m.양식 === 'F04' || m.양식 === 'F10', text: brief(m.양식, rows) }))
+    .sort((a, b) => b.hot - a.hot || a.date.localeCompare(b.date) || a.site.localeCompare(b.site));
   const known = new Set(sites.map((s) => s.key));
   const strange = [...new Map(meta.filter((r) => r.사업장코드 && !known.has(r.사업장코드)).map((r) => [r.사업장코드, r.사업장명])).values()];
   const empty = [...new Set(meta.filter((r) => blank(r.사업장코드) || blank(r.기준일)).map((r) => r.파일명))];
-  return { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty };
+  return { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty, docs };
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -253,9 +280,28 @@ function draw() {
   $('d3').textContent = open.length ? `${open.length}건 가운데 ${late}건이 기한을 넘겼습니다. 기한은 불량이면 하루, 주의면 7일입니다. 고친 것 ${o.acts.length - open.length}건은 엑셀로 저장하면 같이 나옵니다.` : '';
   $('t3').innerHTML = open.length ? `<table><tr><th class="name">사업장</th><th>생긴 날</th><th>어디서</th><th>항목</th><th>정도</th><th>무슨 문제</th><th>기한</th><th>상태</th></tr>` +
     open.map((a) => `<tr><td class="name">${esc(a.site)}</td><td>${ymd(a.at)}</td><td>${esc(a.form)}</td><td class="txt">${esc(a.item)}</td><td class="${a.judge === '불량' ? 'no' : 'mid'}">${a.judge}</td><td class="txt">${esc(a.note)}</td><td>${ymd(a.due)}</td><td class="${a.late ? 'no' : 'mid'}">${a.late ? a.late + '일 지남' : '아직 기한 전'}</td></tr>`).join('') + '</table>' : '<div class="done">안 고친 것이 없습니다.</div>';
+  $('d5').textContent = o.docs.length ? `${o.docs.length}장 왔습니다. 줄을 누르면 적은 내용이 모두 나옵니다. 일일점검은 위 날짜 표에 있습니다.` : '';
+  $('t5').innerHTML = o.docs.length ? `<table><tr><th class="name">사업장</th><th>날짜</th><th>양식</th><th>내용</th><th>작성자</th></tr>` + o.docs.map((d, i) => `<tr class="can${d.hot ? ' hot' : ''}" tabindex="0" data-doc="${i}" data-form="${esc(d.form)}"><td class="name">${esc(d.site)}</td><td>${esc(d.date)}</td><td>${esc(d.name)}</td><td class="txt">${esc(d.text)}</td><td>${esc(d.who)}</td></tr>`).join('') + '</table>' : '<div class="done">이번 달에 온 양식이 없습니다.</div>';
+  document.querySelectorAll('[data-doc]').forEach((tr) => { tr.onclick = () => doc(OUT.docs[tr.dataset.doc]); tr.onkeydown = (e) => { if (e.key === 'Enter') tr.click(); }; });
   $('h4').textContent = `${o.Y}년 달마다 몇 건`;
   $('t4').innerHTML = `<table><tr><th class="name">구분</th>${dl.slice(0, 12).map((m) => `<th>${m}월</th>`).join('')}<th>합계</th></tr>` + o.year.map(([l, ...n]) => `<tr><td class="name">${l}</td>${n.map((x) => `<td class="${x ? '' : 'off'}">${x || '·'}</td>`).join('')}<td><b>${n.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('') + '</table>';
   document.querySelectorAll('[data-c]').forEach((td) => { td.onclick = () => cell(...td.dataset.c.split(',').map(Number)); td.onkeydown = (e) => { if (e.key === 'Enter') td.click(); }; });
+}
+function doc(d) {
+  const line = (k, v) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`, some = (g) => d.rows.filter((r) => g.includes(r.구분));
+  let h = '<table>' + some(['기본', '요약']).filter((r) => !(String(r.항목코드).endsWith('.주의불량') && !+r.값)).map((r) => line(r.항목명, esc(r.값))).join('') + '</table>';
+  const judged = some(['점검', '조치']);
+  if (judged.length) h += '<h3>점검 결과</h3><table class="many"><tr><th>항목</th><th>판정</th><th>무슨 문제</th><th>어떻게 했나</th><th>고친 날</th></tr>' + judged.map((r) => `<tr><td>${esc(r.항목명)}</td><td class="${{ 불량: 'no', 주의: 'mid', 양호: 'ok' }[r.판정] || ''}">${esc(r.판정)}</td><td>${esc(r.비고)}</td><td>${esc(r.조치내용)}</td><td>${esc(r.조치완료일)}</td></tr>`).join('') + '</table>';
+  const tabs = new Map();
+  for (const r of some(['표', '목록'])) {
+    const cut = r.구분 === '표' ? String(r.항목명).indexOf(' · ') : -1, name = r.구분 === '목록' ? '적은 줄' : cut < 0 ? '표' : r.항목명.slice(0, cut), col = cut < 0 ? r.항목명 : r.항목명.slice(cut + 3);
+    if (!tabs.has(name)) tabs.set(name, { cols: [], rows: new Map() });
+    const t = tabs.get(name); if (!t.cols.includes(col)) t.cols.push(col);
+    if (!t.rows.has(r.순번)) t.rows.set(r.순번, {});
+    const o = t.rows.get(r.순번), v = [r.값, r.판정, r.비고].filter((x) => !blank(x)).join(' · '); o[col] = o[col] ? o[col] + ', ' + v : v;
+  }
+  for (const [name, t] of tabs) h += `<h3>${esc(name)}</h3><table class="many"><tr>${t.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${[...t.rows.values()].map((r) => `<tr>${t.cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`;
+  $('oT').textContent = `${d.site} — ${d.name}`; $('oP').textContent = [d.date, d.who, d.file].filter(Boolean).join('  ·  '); $('oB').innerHTML = h; $('dDoc').showModal(); $('oB').scrollTop = 0;
 }
 function cell(i, j) {
   const s = OUT.sites[i], d = OUT.heads[j], skip = store.get('skip', {}), off = (skip[s.key] || []).includes(d.col);
@@ -296,6 +342,8 @@ function save() {
     { name: '누가 안 냈나', w: [22, 10, 15, ...o.heads.map(() => 13)], rows: [['사업장', '담당자', '전화', ...o.heads.map((d) => `${d.label} ${d.on ? d.show : ''}`)], ...o.sites.map((s, i) => [s.name, s.who || '', s.tel || '', ...o.board[i]])] },
     { name: '일일점검', w: [22, ...dl.map(() => 4), 7], rows: [['사업장', ...dl, '합계'], ...o.sites.map((s) => { const c = o.cal[s.key] || {}; return [s.name, ...dl.map((d) => c[d] ? (c[d] >= 100 ? ['!', 'mid'] : ['○', 'ok']) : ''), Object.keys(c).length]; })] },
     { name: '고칠 것', w: [20, 12, 14, 34, 8, 34, 24, 12, 12, 12, 10, 26], rows: [['사업장', '생긴 날', '어디서', '항목', '정도', '무슨 문제', '어떻게 했나', '기한', '고친 날', '상태', '지난 날수', '파일'], ...o.acts.map((a) => [a.site, ymd(a.at), a.form, a.item || '', [a.judge, a.judge === '불량' ? 'no' : 'mid'], a.note ?? '', a.act ?? '', ymd(a.due), a.done ?? '', [a.st, { 완료: 'ok', '기한 지남': 'no', 진행중: 'mid' }[a.st]], a.late ?? '', a.file])] },
+    { name: '이번 달에 온 양식', w: [20, 12, 24, 60, 12, 26], rows: [['사업장', '날짜', '양식', '내용', '작성자', '파일'], ...o.docs.map((d) => [d.site, d.date, d.name, d.text, d.who || '', d.file])] },
+    { name: '적은 내용 전부', w: [20, 12, 22, 34, 44, 8, 30, 30, 12], rows: [['사업장', '날짜', '양식', '항목', '적은 것', '판정', '무슨 문제', '어떻게 했나', '고친 날'], ...o.docs.flatMap((d) => d.rows.filter((r) => r.구분 !== 'META').map((r) => [d.site, d.date, d.name, r.항목명 ?? '', r.값 ?? '', r.판정 ?? '', r.비고 ?? '', r.조치내용 ?? '', r.조치완료일 ?? '']))] },
     { name: `${o.Y}년 건수`, w: [18, ...Array(13).fill(7)], rows: [['구분', ...dl.slice(0, 12).map((m) => m + '월'), '합계'], ...o.year.map(([l, ...n]) => [l, ...n, n.reduce((a, b) => a + b, 0)])] },
   ]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전 모아보기 ${MON}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
@@ -308,7 +356,7 @@ $('bXls').onclick = save; $('bPrint').onclick = () => print();
 $('bAgain').onclick = () => { $('start').hidden = false; $('view').hidden = true; $('bAgain').hidden = true; };
 for (const id of ['fFiles', 'fDir']) $(id).onchange = (e) => { load([...e.target.files]); e.target.value = ''; };
 $('bSites').onclick = () => { $('tSites').value = store.get('sites', []).map((s) => [s.name, s.who, s.tel].filter(Boolean).join(', ')).join('\n'); $('dSites').showModal(); };
-$('sNo').onclick = () => $('dSites').close(); $('cNo').onclick = () => $('dCell').close();
+$('oNo').onclick = () => $('dDoc').close(); $('sNo').onclick = () => $('dSites').close(); $('cNo').onclick = () => $('dCell').close();
 $('sOk').onclick = () => { const seen = new Set(); store.set('sites', $('tSites').value.split('\n').map((l) => l.split(/[,\t]/).map((x) => x.trim())).filter(([n]) => n && !seen.has(keyOf(n)) && seen.add(keyOf(n))).map(([name, who, tel]) => ({ name, who, tel }))); $('dSites').close(); if (!$('view').hidden) draw(); };
 async function walk(en) { if (en.isFile) return [await new Promise((a, b) => en.file(a, b))]; const rd = en.createReader(), all = []; for (;;) { const l = await new Promise((a, b) => rd.readEntries(a, b)); if (!l.length) break; for (const x of l) all.push(...await walk(x)); } return all; }
 addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('on'); });

@@ -626,7 +626,7 @@ def main():
     check(len(set(got['seen'].values())) == 1 and len(got['seen']) == 3, f'폴더 끌어다 놓기 = 파일 끌어다 놓기 = 폴더 고르기 {list(got["seen"])}')
     check(not got['errors'], f'화면 오류 없음 {got["errors"][:2]}')
     x = openpyxl.load_workbook(WORK / 'viewer.xlsx')
-    check(len(x.sheetnames) == 4 and x.worksheets[2].max_row == len(acts) + 1, f'엑셀로 저장: {x.sheetnames}')
+    check(len(x.sheetnames) == 6 and x.worksheets[2].max_row == len(acts) + 1, f'엑셀로 저장: {x.sheetnames}')
 
     if '--no-pdf' not in sys.argv:
         pdf = WORK / 'pdf'
