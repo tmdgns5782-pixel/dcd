@@ -7,7 +7,7 @@
 여기에는 두 방식이 같이 쓰는 점검 항목과, 나 방식의 월 체크리스트·이상·조치 기록이 있다.
 취합(양식 F07)의 구분
   요약  근무조별 점검한 날 수·인원 합계·△·× 수(비고 = 근무조), 이상·조치 기록 줄 수
-  일별  항목코드 d01~d31, 값 1 = 이상 없음 · 100 = △나 ×가 있음(비고 = 근무조). 대시보드의 날짜별 표가 쓴다
+  일별  항목코드 d01~d31, 값 1 = 이상 없음 · 100 = △나 ×가 있음 · 0 = 휴무(비고 = 근무조). 대시보드의 날짜별 표가 쓴다
   점검  (가 방식) 점검 항목별 판정 / 조치  (나 방식) 이상·조치 기록 한 줄씩
 """
 from openpyxl.comments import Comment
@@ -135,6 +135,7 @@ def mark_colors(ws, rng, tl):
 D1 = 3                                     # 1일 칸(열)
 DL, DR = L(D1), L(D1 + DAYS - 1)
 SUM = L(D1 + DAYS)
+GUIDE = "일자별 필수 입력: ① 출근 인원 (휴무일은 0)  ② TBM 참석 인원  ③ 이상 없음 ○          이상 발견 시: 해당 항목에 △(주의) 또는 ×(불량) 선택 → 상단 '이상 내용 기재' 클릭"
 R_DAY, R_WK, R_ATT, R_TBM, R_ALL, R_ITEM = 5, 6, 7, 8, 9, 10
 R_LAST = R_ITEM + len(ITEMS) - 1
 R_BAD, R_MISS, R_WHO = R_LAST + 1, R_LAST + 2, R_LAST + 3
@@ -157,8 +158,10 @@ def month_sheet(wb, lists, head, items, shift):
         f=font(16, True, INK), border=False, al=Alignment(vertical='center'))
     ws.row_dimensions[1].height = 28
     ws.row_dimensions[2].height = 18
-    box(ws, 3, 1, 3, last, "일자별 필수 입력: ① 출근 인원  ② TBM 참석 인원  ③ 이상 없음 ○          이상 발견 시: 해당 항목에 △(주의) 또는 ×(불량) 선택 → 상단 '이상 내용 기재' 클릭", f=font(10, True, color='363A58'), bg='FFF8E1', border=False,
+    ahead = f'SUMPRODUCT(ISNUMBER(${DL}$4:${DR}$4)*(${DL}$4:${DR}$4>TODAY())*((${DL}${R_ALL}:${DR}${R_ALL}<>"")+(${DL}${R_BAD}:${DR}${R_BAD}>0)>0))'
+    box(ws, 3, 1, 3, last, f'=IF({ahead}>0,"오늘 이후 날짜에 기재된 기록 "&{ahead}&"일 — 이전 달 파일을 재사용한 경우 배포받은 빈 파일에 새로 작성","{GUIDE}")', f=font(10, True, color='363A58'), bg='FFF8E1', border=False,
         al=Alignment(wrap_text=True, vertical='center', indent=1))
+    ws.conditional_formatting.add(f'A3:{SUM}3', FormulaRule(formula=['LEFT($A$3,5)="오늘 이후"'], fill=fill('E03024'), font=Font(name=X.FONT, color='FFFFFF', bold=True)))
     ws.row_dimensions[3].height = 22
     ws.row_dimensions[4].height = 4
     hf = dict(f=font(10, True, 'FFFFFF'), bg=NAVY, al=X.CENTER)
@@ -201,7 +204,7 @@ def month_sheet(wb, lists, head, items, shift):
         got = f'COUNTIFS({log_ref("date")},{dt},{log_ref("kind")},"점검 이상",{log_ref("shift")},{want},{log_ref("text")},"?*")'
         box(ws, R_BAD, ci, R_BAD, ci, f'={n}', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
         box(ws, R_MISS, ci, R_MISS, ci, f'=IF(OR({mo}="",{c}{R_WK}="−"),0,MAX(0,{c}{R_BAD}-{got}))', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
-        box(ws, R_WHO, ci, R_WHO, ci, f'=IF(COUNTA({c}{R_ATT}:{c}{R_LAST})>0,{head["writer"]}&"","")', f=font(8.5), lock=False, al=Alignment(horizontal='center', vertical='center', textRotation=255, shrink_to_fit=True))
+        box(ws, R_WHO, ci, R_WHO, ci, f'=IF(COUNTA({c}{R_ALL}:{c}{R_LAST})>0,{head["writer"]}&"","")', f=font(8.5), lock=False, al=Alignment(horizontal='center', vertical='center', textRotation=255, shrink_to_fit=True))
     for r in (R_ATT, R_TBM, R_BAD, R_MISS):
         box(ws, r, last, r, last, f'=SUMIFS({row(r)},{wk},"<>−")', f=font(9.5, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
     box(ws, R_ALL, last, R_ALL, last, f'={checked(shift, own=False)}&"일"', f=font(9.5, True, NAVY), bg=CALC, al=X.CENTER)
@@ -212,9 +215,10 @@ def month_sheet(wb, lists, head, items, shift):
     ws.row_dimensions[R_WHO].height = 44
     X.number_validation(ws, f'{DL}{R_ATT}:{DR}{R_TBM}', 0, 9999)
     marks_dv(lists, ws, f'{DL}{R_ALL}:{DR}{R_ALL}', ['○'], '전 항목 이상 없음 확인 시 ○ 입력(항목별 입력 불필요)')
-    marks_dv(lists, ws, f'{DL}{R_ITEM}:{DR}{R_LAST}', MARKS, '○ 양호 · △ 주의 · × 불량 · − 우리 사업장엔 없음')
+    marks_dv(lists, ws, f'{DL}{R_ITEM}:{DR}{R_LAST}', MARKS, '○ 양호 · △ 주의 · × 불량 · − 해당없음')
     # 색: 없는 날 → 회색, 기호, 남은 기록, 주말 글자
     grid = f'{DL}{R_DAY}:{DR}{R_WHO}'
+    ws.conditional_formatting.add(f'{DL}{R_TBM}:{DR}{R_WHO}', FormulaRule(formula=[f'AND({DL}${R_ATT}<>"",{DL}${R_ATT}=0,COUNTA({DL}${R_ALL}:{DL}${R_LAST})=0)'], fill=fill(X.SKIP)))      # 휴무일
     ws.conditional_formatting.add(grid, FormulaRule(formula=[f'{DL}${R_WK}="−"'], fill=fill('C9CCD9'), font=Font(name=X.FONT, color='8A8FA3'), stopIfTrue=True))
     mark_colors(ws, f'{DL}{R_ALL}:{DR}{R_LAST}', f'{DL}{R_ALL}')
     ws.conditional_formatting.add(f'{DL}{R_MISS}:{SUM}{R_MISS}', FormulaRule(formula=[f'{DL}{R_MISS}>0'], fill=fill('E03024'), font=Font(name=X.FONT, color='FFFFFF', bold=True)))
@@ -223,8 +227,8 @@ def month_sheet(wb, lists, head, items, shift):
         ws[f'{c}4'] = f'=IF({mo}="","",IF({c}${R_WK}="−","",DATE(YEAR({mo}),MONTH({mo}),{c}${R_DAY})))'
         ws[f'{c}4'].number_format = ';;;'
     past = lambda c0: f'AND(ISNUMBER({DL}$4),{DL}$4<=TODAY(),{c0})'      # 오늘까지인데 안 적은 날은 노랗게
-    ws.conditional_formatting.add(f'{DL}{R_ATT}:{DR}{R_TBM}', FormulaRule(formula=[past(f'{DL}{R_ATT}=""')], fill=fill(X.MUST)))
-    ws.conditional_formatting.add(f'{DL}{R_ALL}:{DR}{R_ALL}', FormulaRule(formula=[past(f'COUNTA({DL}${R_ALL}:{DL}${R_LAST})=0')], fill=fill(X.MUST)))
+    ws.conditional_formatting.add(f'{DL}{R_ATT}:{DR}{R_TBM}', FormulaRule(formula=[past(f'{DL}{R_ATT}="",OR({DL}${R_ATT}="",{DL}${R_ATT}<>0)')], fill=fill(X.MUST)))
+    ws.conditional_formatting.add(f'{DL}{R_ALL}:{DR}{R_ALL}', FormulaRule(formula=[past(f'COUNTA({DL}${R_ALL}:{DL}${R_LAST})=0,OR({DL}${R_ATT}="",{DL}${R_ATT}<>0)')], fill=fill(X.MUST)))
     for w, fg, bg in (('일', 'C8281D', 'FBE3E1'), ('토', '2350B8', 'E2E9FA')):
         ws.conditional_formatting.add(f'{DL}{R_WK}:{DR}{R_WK}', FormulaRule(formula=[f'{DL}{R_WK}="{w}"'], font=Font(name=X.FONT, color=fg, bold=True), fill=fill(bg)))
     r = R_WHO + 1
@@ -241,10 +245,15 @@ def cells(shift, r, own=True):
     return f'{p}${DL}${r}:${DR}${r}'
 
 
+def rest(shift):
+    """휴무일 수: 출근 인원에 0 을 적은 날."""
+    return f'COUNTIF({cells(shift, R_ATT)},0)'
+
+
 def checked(shift, own=True):
-    """점검한 날 수: 출근·TBM·전부 양호·항목 가운데 하나라도 적은 날(그 달에 없는 날은 뺀다)."""
+    """점검한 날 수: '이상 없음 ○' 나 항목을 하나라도 적은 날(출근 인원만 적은 날은 점검한 것이 아니다)."""
     p = f"'{MONTH[shift]}'!" if own else ''
-    return '(' + '+'.join(f'(COUNTA({p}{c}${R_ATT}:{c}${R_LAST})>0)*({p}{c}${R_WK}<>"−")' for c in (f'${L(D1 + d)}' for d in range(DAYS))) + ')'
+    return '(' + '+'.join(f'(COUNTA({p}{c}${R_ALL}:{c}${R_LAST})>0)*({p}{c}${R_WK}<>"−")' for c in (f'${L(D1 + d)}' for d in range(DAYS))) + ')'
 
 
 def log_col(key):
@@ -376,8 +385,9 @@ def collect_rows(col, lk, log):
             col.add('요약', code, name, f'=IF({on},{f},"")', note=f'=IF({on},"{shift}","")')
         for d in range(1, DAYS + 1):
             c = f'${L(D1 + d - 1)}$'
-            has = f'AND(COUNTA({t}{c}{R_ATT}:{c}{R_LAST})>0,{t}{c}{R_WK}<>"−")'
-            col.add('일별', f'd{d:02d}', '점검한 날', f'=IF({has},IF({t}{c}{R_BAD}>0,100,1),"")', note=f'=IF({has},"{shift}","")', seq=d)
+            has = f'AND(COUNTA({t}{c}{R_ALL}:{c}{R_LAST})>0,{t}{c}{R_WK}<>"−")'
+            off = f'AND({t}{c}{R_ATT}<>"",{t}{c}{R_ATT}=0,{t}{c}{R_WK}<>"−")'
+            col.add('일별', f'd{d:02d}', '점검한 날', f'=IF({has},IF({t}{c}{R_BAD}>0,100,1),IF({off},0,""))', note=f'=IF({has},"{shift}",IF({off},"{shift} 휴무",""))', seq=d)
     col.add('요약', 'log.rows', '이상·조치 기록 줄 수', f'={used}')
     col.add('요약', 'log.open', '이상·조치 기록 미완료 조치(주의·불량, 완료일 없음)', f'={open_}')
     for k in range(LOG_ROWS):

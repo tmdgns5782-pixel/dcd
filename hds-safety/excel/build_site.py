@@ -13,6 +13,7 @@
 - 양식의 표는 그 시트 안(인쇄 범위 아래 숨긴 줄)에, 대장(F07·F08A·F08C)과 표지는 숨긴 '취합' 시트에 둔다.
 - 맨 위 '공통 줄'에서 쓴 양식인지(TRUE/FALSE) 정한다. 안 쓴 양식은 `구분` 이 모두 빈칸 → 본사에서 버린다.
 """
+import os
 import re
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.comments import Comment
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Font, Protection
-from openpyxl.utils import get_column_letter as L
+from openpyxl.utils import column_index_from_string, get_column_letter as L
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
@@ -120,11 +121,23 @@ def back_link(ws, r=4, c1=1, c2=2):
 PARTS = []           # 취합 표마다 (구분, 판정, 조치완료일) 범위 — 월간보고의 조치 건수를 센다
 
 
+ONE = re.compile(r"('(?:[^'!])+'!)\$?([A-Z]{1,2})\$?(\d+)(?![\d:])")
+
+
+def firm(v):
+    """다른 칸을 가리키는 식을 INDEX(윗줄~그 줄, 2, 칸 번호)로. 바로 가리키면 사업장이 칸을 잘라내 옮길 때(Ctrl+X, 끌어 놓기) 식이 #REF! 로
+    깨지거나 옮긴 칸을 따라간다. 두 줄을 묶는 것은 맨 왼쪽 칸(A)을 잘라내도 범위가 밀리지 않게 하려는 것."""
+    if not (isinstance(v, str) and v.startswith('=')):
+        return v
+    return ONE.sub(lambda m: f'INDEX({m[1]}$A${int(m[3]) - 1}:$AZ${m[3]},2,{column_index_from_string(m[2])})', v)
+
+
 def write_table(ws, r0, name, code, title, head, rows, used=None, hidden=True, menu_date=True):
     """r0 = 공통 줄, r0+1 = 표 머리, 그 아래 자료. rows 는 Collector 줄. 반환: (쓴 양식 칸 주소, 끝 줄)."""
     own = f"'{ws.title}'!"
+    strip = lambda v: strip_(own, firm(v))
     if menu_date and not str(head['date']).startswith(f"'{MENU}'!"):      # 날짜를 빠뜨렸으면 메뉴의 달 1일로 본다(본사 집계에서 빠지지 않게)
-        ws.cell(r0, 10, strip_(own, f'=IF(ISNUMBER({head["date"]}),{head["date"]},IF({M["month"]}="","",{M["month"]}))'))
+        ws.cell(r0, 10, strip(f'=IF(ISNUMBER({head["date"]}),{head["date"]},IF({M["month"]}="","",{M["month"]}))'))
         head = dict(head, date=f'$J${r0}', **head['by_date'](f'$J${r0}'))
     main = [r for r in rows if r['kind'] != '요약']
     summ = [r for r in rows if r['kind'] == '요약']
@@ -139,7 +152,6 @@ def write_table(ws, r0, name, code, title, head, rows, used=None, hidden=True, m
         6: f'=IF({head["date"]}="","",TEXT({head["date"]},"yyyy-mm-dd"))', 7: ref_or_blank(head['writer']),
         8: '제출', 9: f'={used}', 18: f'={head["key"]}',
     }
-    strip = lambda v: strip_(own, v)
     for c, v in common.items():
         ws.cell(r0, c, strip(v))
     for i, h in enumerate(X.COLLECT_COLS, 1):
@@ -270,6 +282,7 @@ def draw_form(wb, lists, code):
     sheet = X.Sheet(wb, TAB[code], lists, landscape=land, ncols=12, colw=11 if land else X.COLW)
     ws = sheet.ws
     sheet.easy, sheet.stage = True, 1
+    sheet.past = KEY_ALSO[code] if code in ('F02', 'F04', 'F05', 'F10') else ()
     if land:
         for i, w in enumerate(F8.Q_W, 1):
             ws.column_dimensions[L(i)].width = w
@@ -413,7 +426,7 @@ def fill_auto(used, night):
     f['actsOpened'] = '=' + n(lambda q: '')
     f['actsClosed'] = '=' + n(lambda q: f',{q},"?*"')
     f['actsOverdue'] = f'={sheet.fields["actsOpened"][0]}-{sheet.fields["actsClosed"][0]}'
-    f['dailyExpected'] = f'=IF({M["month"]}="","",DAY(EOMONTH({M["month"]},0))*IF({night}>0,2,1))'
+    f['dailyExpected'] = f'=IF({M["month"]}="","",DAY(EOMONTH({M["month"]},0))*IF({night}>0,2,1)-{F7.rest("주간")}-IF({night}>0,{F7.rest("야간")},0))'
     for fid, (ref, _, fl) in sheet.fields.items():
         if fl.get('calc') != 'autoMonthly':
             continue
@@ -466,11 +479,11 @@ def f07_tabs(wb, lists, cws, r0):
                 key=f'{SITE_KEY}&"_F07_"&' + X.key_part_formula('daily', M['month']))
     u, last = write_table(cws, r0, '취합_F07', 'F07', SHORT['F07'], head, col.rows, used=f'{grid("주간")}+{grid("야간")}+{cnt(lg)}>0', hidden=False)
     F07_ROWS[:] = [(r0 + 2, last)]
-    whole = f'DAY(EOMONTH({M["month"]},0))'
     miss = '+'.join(f"'{F7.MONTH[sh]}'!${F7.SUM}${F7.R_MISS}" for sh in F7.SHIFTS)
     mark = {'F07L': (f'({miss})+{cnt(lg)}>0', f'IF({miss}>0,({miss})&"건 미기재","작성 완료")')}
     for code, sh in (('F07', '주간'), ('F07N', '야간')):
         days = f"VALUE(SUBSTITUTE('{F7.MONTH[sh]}'!${F7.SUM}${F7.R_ALL},\"일\",\"\"))"
+        whole = f'(DAY(EOMONTH({M["month"]},0))-{F7.rest(sh)})'               # 휴무일(출근 인원 0)은 뺀다
         mark[code] = (f'AND({M["month"]}<>"",{days}>0)', f'IF({days}>={whole},"작성 완료",{whole}&"일 중 "&{days}&"일")', days)
     return u, mark, last
 
@@ -579,6 +592,9 @@ def menu(ws, lists, used, mark):
         c = box(ws, 6, c1, 6, c2, None, **big)
         ws.conditional_formatting.add(f'{L(c1)}6:{L(c2)}6', FormulaRule(formula=[f'${L(c1)}$6=""'], fill=fill(X.MUST)))
     ws['F6'].number_format = 'yyyy"년" m"월"'
+    # 지난달 파일을 이어 쓰면서 달을 안 바꾸는 일이 잦다: 이번 달이 아니면 알린다
+    ws['F5'] = '=IF($F$6="","작성 월 (목록에서 선택)",IF(TEXT($F$6,"yyyymm")=TEXT(TODAY(),"yyyymm"),"작성 월 (목록에서 선택)","작성 월 (오늘은 "&MONTH(TODAY())&"월)"))'
+    ws.conditional_formatting.add('F5:I5', FormulaRule(formula=['LEFT($F$5,8)="작성 월 (오늘"'], fill=fill('FFF1D6'), font=Font(name=X.FONT, color='8A5A00', bold=True)))
     # 고를 달: 지지난달 ~ 다음 달. 2026-11 처럼 쳐 넣어도 1일 날짜가 되어 받아들인다.
     dv = lists.apply(ws, 'F6', [f'=DATE(YEAR(TODAY()),MONTH(TODAY())+{k},1)' for k in (0, -1, -2, -3, 1)])
     dv.error = '우측 ▼ 목록에서 작성 월을 선택하십시오.'
@@ -628,6 +644,7 @@ def menu(ws, lists, used, mark):
         '재해·사고 및 작업중지 발생 시 작성 중인 이 엑셀 파일을 당일 즉시 제출하고, 월말에 이어서 작성한 파일을 최종 제출 (여러 번 제출해도 최종 파일 기준으로 1회만 집계)',
         '동일 양식을 월 2건 이상 작성할 경우 빈 파일을 추가로 사용하여 기본정보와 해당 양식만 작성 후 함께 제출합니다.',
         '작성 월이 바뀌면 배포받은 빈 파일을 복사하여 새로 작성합니다.',
+        '기재 내용을 옮길 때는 잘라내기(Ctrl+X) 대신 복사(Ctrl+C)를 사용하고, 저장 시 파일 형식(.xlsx)은 변경하지 않습니다.',
     ]
     for i, t in enumerate(tips):
         box(ws, r, 1, r, n, '•  ' + t, f=font(9.5, i == 0, NAVY if i == 0 else '363A58'), border=False, al=Alignment(wrap_text=True, vertical='center'))
@@ -748,7 +765,9 @@ def build(out=OUT / FILE_NAME):
     wb.views[0].showSheetTabs = False         # 메뉴로만 오간다
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(out)
+    tmp = out.with_name(f'~{os.getpid()}.xlsx')             # 다른 시험이 읽는 중이어도 반쪽 파일이 보이지 않게
+    wb.save(tmp)
+    os.replace(tmp, out)
     return out, wb
 
 

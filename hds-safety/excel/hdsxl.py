@@ -164,9 +164,10 @@ def number_validation(ws, cell_range, lo=None, hi=None, integer=False):
     dv.add(cell_range)
 
 
-def date_validation(ws, cell_range):
-    dv = DataValidation(type='date', operator='between', formula1='36526', formula2='73051', allow_blank=True)
-    dv.error = '날짜로 적어 주세요. 예: 2026-11-02'
+def date_validation(ws, cell_range, kind='date', past=False):
+    """past: 이미 일어난 일의 날짜(내일부터는 못 적는다 — 새해에 연도를 틀리면 본사 화면에서 사라진다)."""
+    dv = DataValidation(type='date', operator='between', formula1='36526', formula2='TODAY()+1' if past else '73051', allow_blank=True)
+    dv.error = ('날짜와 시각을 함께 기재. 예: 2026-12-03 09:30' if kind == 'datetime' else '날짜로 기재. 예: 2026-11-02') + ('\n오늘 이후 일시는 입력 불가(연도 확인).' if past else '')
     dv.showErrorMessage = True
     ws.add_data_validation(dv)
     dv.add(cell_range)
@@ -320,6 +321,7 @@ class Sheet:
         self.ranges = {}       # 섹션/열 id → 범위 문자열
         self.easy = False      # 노란 칸(꼭 적을 칸)·회색 칸(안 적어도 되는 칸) 표시를 쓸지 — 사업장용 한 파일만
         self.stage, self.hq = 0, False      # 지금 그리는 단계 번호, 본사가 적는 단계인지
+        self.past = ()        # 이미 일어난 일의 일시 칸 id
         self.need = []         # (단계, 아직 안 적었으면 1 이 되는 식)
         self.yellow = []       # (단계, 범위, 식) — 앞 단계를 다 적어야 다음 단계가 노래지도록 나중에 칠한다
         self.landscape = landscape
@@ -560,9 +562,10 @@ class Sheet:
             cell.number_format = '#,##0.##'
             cell.alignment = Alignment(horizontal='right', vertical='center')
         elif t == 'date':
-            date_validation(ws, a)
+            date_validation(ws, a, past=fl['id'] in self.past)
             cell.number_format = 'yyyy-mm-dd'
         elif t == 'datetime':
+            date_validation(ws, a, t, past=fl['id'] in self.past)
             cell.number_format = 'yyyy-mm-dd hh:mm'
         elif t == 'time':
             cell.number_format = 'hh:mm'
@@ -746,6 +749,7 @@ class Sheet:
                 for r in range(top, bot + 1):
                     ws.cell(r, c1).number_format = 'yyyy-mm-dd'
             elif t == 'datetime':
+                date_validation(ws, rng, t)
                 for r in range(top, bot + 1):
                     ws.cell(r, c1).number_format = 'yyyy-mm-dd hh:mm'
             elif t == 'time':

@@ -16,8 +16,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import openpyxl
@@ -438,6 +439,17 @@ def fill_hq(src, dst, raw, acts, ref_month=REF_MONTH):
 ERR = re.compile(r'^(#REF!|#NAME\?|#VALUE!|#DIV/0!|#N/A|#NUM!|#NULL!|Err:\d+)')
 
 
+def stamp(p, saved, got=None):
+    """엑셀이 파일 안에 적어 두는 저장 시각(saved)과, 내려받으면 바뀌는 파일 시각(got)을 정한다."""
+    t = datetime.fromtimestamp(saved, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    with zipfile.ZipFile(p) as z:
+        parts = [(i, z.read(i)) for i in z.infolist()]
+    with zipfile.ZipFile(p, 'w', zipfile.ZIP_DEFLATED) as z:
+        for i, b in parts:
+            z.writestr(i.filename, re.sub(rb'(<dcterms:modified[^>]*>)[^<]*', rb'\g<1>' + t.encode(), b) if i.filename == 'docProps/core.xml' else b)
+    os.utime(p, (got or saved,) * 2)
+
+
 def easy_file():
     """처음 쓰는 사람처럼 노란 칸만 적은 파일. 나머지는 저절로 채워져야 한다."""
     f = Site('잠실 물류센터', datetime(2026, 11, 1), '최점검')
@@ -528,7 +540,7 @@ def main():
     did = {c for c, v in mark.items() if v == '작성 완료' or v.startswith('작성 중')}
     check(did == {'F09', 'F04', 'F02', 'N3', 'N1', 'F08A', 'F08C'} and mark['F08A'] == '작성 완료' and mark['F04'].startswith('작성 중'), f'메뉴 쓴 양식 {sorted(did)} · 사고 {mark["F04"]}')
     check(mark['F07L'] == '2건 미기재', f'메뉴 이상·조치 기록 {mark["F07L"]}')
-    check((mark['F07'], mark['F07N']) == ('30일 중 3일', '30일 중 2일'), f'메뉴 일일점검 {mark["F07"]} / {mark["F07N"]}')
+    check((mark['F07'], mark['F07N']) == ('30일 중 2일', '30일 중 2일'), f'메뉴 일일점검 {mark["F07"]} / {mark["F07N"]}')
     check(all(mark[c] in ('', '해당 없음') for c in mark if c not in did | {'F07', 'F07N', 'F07L'}), '11월이라 나머지는 해당 없음')
     check(calc_book(calc / '여의도 (1).xlsx')[B.MENU][f'K{B.POS["F07"]}'].value == '작성 완료', '30일 전부 기재 시 작성 완료')
     left = {sh: [wb[F7.MONTH[sh]].cell(F7.R_MISS, F7.D1 + d).value for d in range(31)] for sh in F7.SHIFTS}
@@ -541,7 +553,7 @@ def main():
             ('incidents', 'nearMiss', 'violations', 'stopWork', 'voices', 'ptw', 'eduSessions', 'eduAttendees', 'drills',
              'dailySubmitted', 'dailyRate', 'actsOpened', 'actsClosed', 'actsOverdue')}
     check(auto == dict(incidents=1, nearMiss=1, violations=0, stopWork=0, voices=1, ptw=1, eduSessions=1, eduAttendees=3, drills=0,
-                       dailySubmitted=5, dailyRate=50, actsOpened=4, actsClosed=2, actsOverdue=2), f'월간보고 자동 칸 {auto}')
+                       dailySubmitted=4, dailyRate=40, actsOpened=4, actsClosed=2, actsOverdue=2), f'월간보고 자동 칸 {auto}')
 
     print('노란 칸만 적은 파일')
     check_easy()
@@ -578,7 +590,7 @@ def main():
     check(hc == [(27, '여의도 (1).xlsx')], f'같은 달을 다시 보내면 나중에 저장한 것만 {hc}')
     check('여의도.xlsx' not in metas and seen['dropped'] > 0, f'먼저 보낸 파일은 통째로 빠짐(거른 줄 {seen["dropped"]})')
     cc = {r['비고']: r['값'] for r in recs if r['양식'] == 'F07' and r['항목코드'] == 'checkedCount' and r['사업장코드'] == KEY(GN)}
-    check(cc == {'주간': 3, '야간': 2}, f'일일점검 점검한 날 수 {cc}')
+    check(cc == {'주간': 2, '야간': 2}, f'일일점검 점검한 날 수 {cc}')
     att = {r['비고']: r['값'] for r in recs if r['양식'] == 'F07' and r['항목코드'] == 'attend' and r['사업장코드'] == KEY(GN)}
     check(att == {'주간': 36, '야간': 3}, f'출근 인원 합계 {att}')
     pg = [r for r in recs if r['사업장코드'] == KEY(PG)]
@@ -615,7 +627,7 @@ def main():
     def board(b, key):
         return tuple(b.cell(H.BOARD_TOP + i, H.X_COL(H.BOARD_COL[key])).value or '' for i in range(3))
     exp = {
-        '표지': ('제출', '제출', '미제출'), 'F07': ('30일 중 3일', '제출', '30일 중 2일'), 'F09': ('제출', '제출', '미제출'),
+        '표지': ('제출', '제출', '미제출'), 'F07': ('30일 중 2일', '제출', '30일 중 2일'), 'F09': ('제출', '제출', '미제출'),
         'F06': ('—', '—', '—'), 'F08B': ('제출', '마감 전', '마감 전'), 'N4': ('제출', '마감 전', '마감 전'), 'F10B': ('마감 전',) * 3,
         'N1': ('제출', '마감 전', '마감 전'), 'N2': ('마감 전',) * 3, 'F01': ('제출', '마감 전', '—'),
     }
@@ -659,7 +671,7 @@ def main():
 
     print('   대시보드 화면(같은 파일을 끌어다 놓았을 때)')
     for n in made:                                      # 계산한 사본에 원래 저장 시각을 준다
-        os.utime(calc / n, (inbox / n).stat().st_mtime and ((inbox / n).stat().st_mtime,) * 2)
+        stamp(calc / n, (inbox / n).stat().st_mtime)
     shutil.copy(inbox / BROKEN, calc / BROKEN)
     shutil.copy(inbox / '메모.txt', calc / '메모.txt')
     got = json.loads(subprocess.run(['node', str(HERE / 'viewer' / 'run.mjs'), str(OUT / V.FILE_NAME), str(calc), str(WORK), f'{TODAY}',
@@ -669,8 +681,8 @@ def main():
     for ref in refs:
         bb = ran[ref][1]['제출현황']
         want = [[to_v.get(x, x) for x in (bb.cell(H.BOARD_TOP + i, H.X_COL(H.BOARD_COL[d['col']])).value for d in H.DUE)] for i in range(3)]
-        if ref == REF_MONTH:                          # 낮 1·2·3일 + 밤 3·4일: 엑셀은 낮만, 화면은 낮이든 밤이든 점검한 날을 센다
-            check(want[0][1] == '30일 중 3일', '강남 일일점검(엑셀은 낮 기준)')
+        if ref == REF_MONTH:                          # 낮 1·2일(3일은 출근 인원만) + 밤 3·4일: 엑셀은 낮만, 화면은 낮이든 밤이든 점검한 날을 센다
+            check(want[0][1] == '30일 중 2일', '강남 일일점검(엑셀은 낮 기준)')
             want[0][1] = '30일 중 4일'
         check(got[f'{ref:%Y-%m}']['board'] == want, f'{ref:%Y-%m} 표 = 엑셀 제출현황 {[(a, b) for x, y in zip(got[f"{ref:%Y-%m}"]["board"], want) for a, b in zip(x, y) if a != b]}')
     key = lambda x: tuple(str(v or '') for v in x)

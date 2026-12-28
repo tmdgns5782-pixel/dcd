@@ -45,7 +45,7 @@ const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('#bAgai
 const acc = () => pg.evaluate(() => OUT.docs.filter((d) => d.form === 'F04').length), at = () => pg.evaluate(() => OUT.docs.find((d) => d.form === 'F04').rows.find((r) => r.항목코드 === 'occurredAt').값);
 await pg.evaluate(async () => {
   for (const f of FILES.values()) f.off = false;
-  const f = [...FILES.values()].find((f) => f.rows.some((r) => r.양식 === 'F04')), g = structuredClone(f); g.id += '|고침'; g.name = '여의도 월말.xlsx'; g.path = null; g.mtime += 9e8;
+  const f = [...FILES.values()].find((f) => f.rows.some((r) => r.양식 === 'F04')), g = structuredClone(f); g.id += '|고침'; g.name = '여의도 월말.xlsx'; g.path = null; g.at = (f.at || f.mtime) + 9e8;
   for (const r of g.rows) { r.파일명 = g.name; if (r.양식 === 'F04') { r.문서키 += '-고침'; if (r.항목코드 === 'occurredAt') r.값 = '2026-11-20 07:30'; } }
   FILES.set(g.id, g); await db('files', 'readwrite', (t) => t.put(g)); rebuild(); draw();
 });

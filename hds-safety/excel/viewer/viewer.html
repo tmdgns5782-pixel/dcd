@@ -74,10 +74,10 @@ tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visibl
 <div id="start">
   <div id="drop"><h2 id="dropT">사업장 제출 파일 등록</h2>
     <p id="dropP">사업장에서 접수한 안전장부 엑셀 파일을 선택하십시오. 여러 파일을 한 번에 선택할 수 있습니다.</p>
-    <div class="btns"><label class="pick big">제출 파일 등록<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm"></label></div>
+    <div class="btns"><label class="pick big">제출 파일 등록<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm,.zip"></label></div>
     <p style="margin:18px 0 0"><button type="button" class="txt" id="bDemo">견본 자료로 화면 미리보기</button></p><input type="file" id="fDir" webkitdirectory hidden></div>
   <p class="small">접수 파일을 한 폴더에 보관하는 경우 <button type="button" class="txt" id="bDir">폴더 연결</button><br>최초 1회 연결하면 이후 해당 폴더에 저장한 파일이 자동으로 등록됩니다.</p>
-  <p class="small">등록한 자료는 이 PC에만 저장되며 외부로 전송되지 않습니다. 창을 닫은 후 다시 열어도 유지됩니다.</p>
+  <p class="small">등록한 자료는 이 PC의 현재 브라우저에만 저장되며 외부로 전송되지 않습니다. 창을 닫은 후 다시 열어도 유지됩니다.<br>다른 PC나 다른 브라우저에서 열면 표시되지 않으므로 항상 같은 브라우저로 여십시오. 접수 파일 원본은 별도 보관하십시오.</p>
 </div>
 <div id="view" hidden>
   <div id="demo" hidden>견본 자료입니다. 사업장명과 내용은 모두 가상입니다. <button type="button" id="bDemoX">견본 닫기</button></div>
@@ -89,7 +89,7 @@ tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visibl
   <section id="s0"><h2 id="head"></h2><p class="desc" id="d0"></p><div id="todo"></div></section>
   <section id="s1"><h2>서류 제출 현황</h2><p class="desc" id="d1"></p><div class="wrap" id="t1"></div></section>
   <details class="sec" id="s5"><summary>당월 접수 서류<span id="m5"></span></summary><div class="in"><p class="desc" id="d5"></p><div class="wrap" id="t5"></div></div></details>
-  <details class="sec" id="s2"><summary>일일점검 실시 현황<span id="m2"></span></summary><div class="in"><p class="desc">○ 이상 없음 · <b style="color:var(--red)">!</b> 이상 발생 · 적색 빈칸: 미실시</p><div class="wrap" id="t2"></div></div></details>
+  <details class="sec" id="s2"><summary>일일점검 실시 현황<span id="m2"></span></summary><div class="in"><p class="desc">○ 이상 없음 · 휴 휴무일 · <b style="color:var(--red)">!</b> 이상 발생 · 적색 빈칸: 미실시</p><div class="wrap" id="t2"></div></div></details>
   <details class="sec" id="s3"><summary>미완료 조치 현황<span id="m3"></span></summary><div class="in"><p class="desc" id="d3"></p><div class="wrap" id="t3"></div></div></details>
   <details class="sec" id="s4"><summary><b id="h4"></b><span>보고서 작성용</span></summary><div class="in"><div class="wrap" id="t4"></div></div></details>
 </div>
@@ -132,11 +132,11 @@ async function unzip(buf) {
   const files = {}; let p = v.getUint32(e + 16, true);
   for (let i = v.getUint16(e + 10, true); i > 0; i--) {
     const m = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), at = v.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
-    files[name] = async () => {
+    const name = new TextDecoder(v.getUint16(p + 8, true) & 0x800 ? 'utf-8' : 'euc-kr').decode(u.subarray(p + 46, p + 46 + nl));
+    files[name] = async (bytes) => {
       const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = u.subarray(s, s + size);
-      if (m === 0) return new TextDecoder().decode(raw);
-      return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      const r = new Response(m ? new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')) : raw);
+      return bytes ? r.arrayBuffer() : r.text();
     };
     p += 46 + nl + xl + cl;
   }
@@ -148,52 +148,63 @@ const attr = (tag, k) => { const m = tag.match(new RegExp('(?:^|\\s)' + k + '="(
 const texts = (x) => [...x.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unx(m[1])).join('');
 const colNo = (a) => { let n = 0; for (const c of a) n = n * 26 + c.charCodeAt(0) - 64; return n; };
 
+// 반환: { rows, at: 사업장이 마지막으로 저장한 시각, hurt: 오류(#REF! 등)가 난 칸 수 }
 async function readBook(buf) {
   const z = await unzip(buf);
   if (!z['xl/workbook.xml']) throw new Error('엑셀 파일이 아님');
   const shared = z['xl/sharedStrings.xml'] ? [...(await z['xl/sharedStrings.xml']()).matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g)].map((m) => texts(m[1] || '')) : [];
-  const out = []; let found = false;
+  const out = []; let hurt = 0;
+  const sheet = async (path, refs) => {                                     // refs 가 없으면 머리글을 찾아 읽는다
+    const xml = await z[path](), rows = new Map();
+    for (const m of xml.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      const r = +attr(m[1], 'r');
+      if (!refs || refs.some((f) => r >= f[0] && r <= f[1])) rows.set(r, m[2] || '');
+    }
+    const cells = (r) => {
+      const o = []; o.bad = 0;
+      for (const m of (rows.get(r) || '').matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const t = attr(m[1], 't'), b = m[2] || '', w = b.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/);
+        let x = null;
+        if (t === 'inlineStr') x = texts(b);
+        else if (t === 'e') o.bad++;
+        else if (w) x = t === 's' ? shared[+w[1]] : t === 'str' ? unx(w[1]) : t === 'b' ? w[1] === '1' : +w[1];
+        o[colNo(attr(m[1], 'r').replace(/\d+/, ''))] = x === '' ? null : x;
+      }
+      return o;
+    };
+    if (!refs) {
+      refs = [];
+      for (const r of rows.keys()) { const c = cells(r); if (!COLS.every((k) => c.includes(k))) continue; let e = r; while (rows.has(e + 1) && !blank(cells(e + 1)[c.indexOf('양식')])) e++; refs.push([r, e]); }
+    }
+    for (const [top, end] of refs) {
+      const head = cells(top), at = COLS.map((c) => head.indexOf(c));
+      for (let r = top + 1; r <= end; r++) {
+        const c = cells(r), row = {}; hurt += c.bad;
+        COLS.forEach((k, i) => { row[k] = at[i] > 0 ? c[at[i]] ?? null : null; });
+        out.push(row);
+      }
+    }
+    return refs.length;
+  };
+  let found = 0;
   for (const rel of Object.keys(z).filter((n) => /^xl\/worksheets\/_rels\/.+\.rels$/.test(n))) {
     const tabs = [...(await z[rel]()).matchAll(/Target="([^"]*tables\/[^"]+)"/g)].map((m) => 'xl/tables/' + m[1].split('/').pop());
     const refs = [];
     for (const t of tabs) {
       const tag = (await z[t]()).match(/<table\s[^>]*>/)[0];
-      if ((attr(tag, 'displayName') || attr(tag, 'name') || '').startsWith('취합')) refs.push(attr(tag, 'ref').match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/));
+      if ((attr(tag, 'displayName') || attr(tag, 'name') || '').startsWith('취합')) { const m = attr(tag, 'ref').match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/); refs.push([+m[2], +m[4]]); }
     }
-    if (!refs.length) continue;
-    found = true;
-    const xml = await z['xl/worksheets/' + rel.split('/').pop().replace(/\.rels$/, '')]();
-    const rows = new Map();
-    for (const m of xml.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-      const r = +attr(m[1], 'r');
-      if (refs.some((f) => r >= +f[2] && r <= +f[4])) rows.set(r, m[2] || '');
-    }
-    const cells = (r) => {
-      const o = [];
-      for (const m of (rows.get(r) || '').matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-        const t = attr(m[1], 't'), b = m[2] || '', w = b.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/);
-        let x = null;
-        if (t === 'inlineStr') x = texts(b);
-        else if (w) x = t === 's' ? shared[+w[1]] : t === 'str' ? unx(w[1]) : t === 'e' ? null : t === 'b' ? w[1] === '1' : +w[1];
-        o[colNo(attr(m[1], 'r').replace(/\d+/, ''))] = x === '' ? null : x;
-      }
-      return o;
-    };
-    for (const f of refs) {
-      const head = cells(+f[2]), at = COLS.map((c) => head.indexOf(c));
-      for (let r = +f[2] + 1; r <= +f[4]; r++) {
-        const c = cells(r), row = {};
-        COLS.forEach((k, i) => { row[k] = at[i] > 0 ? c[at[i]] ?? null : null; });
-        out.push(row);
-      }
-    }
+    if (refs.length) found += await sheet('xl/worksheets/' + rel.split('/').pop().replace(/\.rels$/, ''), refs);
   }
+  // 한셀·구글 시트 등으로 저장해 표 이름이 사라진 파일
+  if (!found) for (const n of Object.keys(z).filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n))) found += await sheet(n);
   if (!found) throw new Error('안전장부 파일이 아님');
-  return out;
+  const m = z['docProps/core.xml'] ? (await z['docProps/core.xml']()).match(/<dcterms:modified[^>]*>([^<]+)</) : null;
+  return { rows: out, hurt, at: m ? Date.parse(m[1]) || 0 : 0 };
 }
 
 // ---------------------------------------------------------------- 이 컴퓨터에 저장: 한 번 읽은 파일과 연결한 폴더를 기억한다
-let RAW = [], BAD = [], NONE = [], FILES = new Map(), DIR = null, SAVED = true, SYNCING = false, DBP;
+let RAW = [], BAD = [], NONE = [], HURT = [], SPLIT = [], AHEAD = [], FILES = new Map(), DIR = null, SAVED = true, SYNCING = false, DBP;
 const blank = (v) => v == null || String(v).trim() === '';
 const idb = () => DBP ??= new Promise((ok, no) => {
   const r = indexedDB.open('hds-safety', 1);
@@ -204,17 +215,31 @@ async function db(name, mode, fn) {
   try { const d = await idb(); return await new Promise((ok, no) => { const t = d.transaction(name, mode), q = fn(t.objectStore(name)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); }
   catch (e) { console.warn(e); SAVED = false; return undefined; }
 }
+const savedOf = (f) => f.at || f.mtime;                                     // 저장한 시각(없으면 파일 시각)
+const SHEET = /\.(xls[xmb]?|cell|ods)$/i, ZIP = /\.zip$/i, OPENED = new Set();
 const siteOf = (rec) => (rec.rows.find((r) => !blank(r.사업장코드)) || {}).사업장코드;
 
 // 새 파일만 읽어 더한다. l = [{file, path}] (path: 연결한 폴더 안의 자리). 반환: 새로 들어온 파일 이름들
 async function add(l) {
-  l = l.filter(({ file: f }) => /\.xls[xm]$/i.test(f.name) && !f.name.startsWith('~$') && !/취합관리|대시보드|모아보기/.test(f.name));
+  const all = [];
+  for (const x of l) {                                                       // 메일에서 '모두 내려받기'한 압축 파일은 풀어서 읽는다
+    if (!ZIP.test(x.file.name)) { all.push(x); continue; }
+    const k = [x.file.name, x.file.lastModified, x.file.size].join('|'); if (x.path && OPENED.has(k)) continue; OPENED.add(k);
+    try {
+      const z = await unzip(await x.file.arrayBuffer());
+      for (const n of Object.keys(z).filter((n) => SHEET.test(n))) all.push({ file: new File([await z[n](true)], n.split('/').pop(), { lastModified: x.file.lastModified }), path: x.path ? x.path + '/' + n : undefined });
+    } catch (e) { console.warn(e); all.push(x); }
+  }
+  l = all.filter(({ file: f }) => (SHEET.test(f.name) || ZIP.test(f.name)) && !f.name.startsWith('~$') && !/취합관리|대시보드|모아보기/.test(f.name));
   const fresh = l.map((x) => ({ ...x, id: [x.file.name, x.file.lastModified, x.file.size].join('|') })).filter(({ id }) => !FILES.has(id) || FILES.get(id).bad), names = [];
   for (let i = 0; i < fresh.length; i++) {
-    const { file: f, path, id } = fresh[i], known = FILES.has(id), rec = { id, path: path || null, name: f.name, mtime: f.lastModified, rows: [], bad: false, off: false };
+    const { file: f, path, id } = fresh[i], known = FILES.has(id), rec = { id, path: path || null, name: f.name, mtime: f.lastModified, at: 0, hurt: 0, rows: [], bad: false, off: false };
     if (!known) { busy(`등록 중… ${i + 1} / ${fresh.length}`, f.name); await new Promise((r) => setTimeout(r)); }
     try {
-      for (const r of await readBook(await f.arrayBuffer())) if (!blank(r.구분) && !(r.구분 !== 'META' && blank(r.값) && blank(r.판정))) rec.rows.push({ ...r, 파일명: f.name });
+      const got = await readBook(await f.arrayBuffer()); rec.hurt = got.hurt;
+      // 메일·메신저에서 내려받으면 파일 시각이 '내려받은 시각'이 되므로, 엑셀이 파일 안에 적어 둔 저장 시각을 쓴다(그 PC 시계가 틀린 것은 빼고)
+      if (got.at > 17e11 && got.at < f.lastModified + 864e5) rec.at = got.at;
+      for (const r of got.rows) if (!blank(r.구분) && !(r.구분 !== 'META' && blank(r.값) && blank(r.판정))) rec.rows.push({ ...r, 파일명: f.name });
     } catch (e) { console.warn(f.name, e); rec.bad = true; }
     if (known && rec.bad) continue;
     // 폴더 안에서 고쳐 저장한 같은 파일이면 예전 것을 치운다(다른 사업장 파일이 같은 이름으로 덮어쓴 것이면 둘 다 둔다)
@@ -225,18 +250,36 @@ async function add(l) {
   if (names.length) { if (DEMO) { DEMO = false; MON = ''; } rebuild(); }
   return { names, total: l.length };
 }
-// 같은 문서는 나중에 저장한 파일 것만
+// 같은 문서는 나중에 저장한 파일 것만. 일일점검은 날짜마다 따져, 두 사람이 나눠 적은 파일을 합친다
 function rebuild() {
-  const l = [...FILES.values()].filter((f) => !f.off).sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name)), last = new Map();
+  const l = [...FILES.values()].filter((f) => !f.off).sort((a, b) => savedOf(a) - savedOf(b) || a.name.localeCompare(b.name)), last = new Map();
   const key = (f, r) => blank(r.사업장코드) || blank(r.문서키) ? '파일 ' + f.id : String(r.문서키);
   l.forEach((f, i) => f.rows.forEach((r) => last.set(key(f, r), i)));
   const drop = new Set(store.get('drop', []).map((x) => x.id));                 // 중복으로 제외한 보고
-  RAW = l.flatMap((f, i) => f.rows.filter((r) => last.get(key(f, r)) === i && !drop.has(String(r.문서키))));
+  const daily = (r) => r.양식 === 'F07' && r.구분 === '일별', dayOf = (f, r) => [key(f, r), +String(r.항목코드).slice(1), String(r.비고 || '').split(' ')[0]].join('|'), own = new Map(), ahead = new Map();
+  // 받은 날보다 뒤의 날짜에 점검 기록이 있으면(지난달 파일에서 달만 바꾼 것) 세지 않고 알린다
+  const early = (f, r) => +r.값 > 0 && /^\d{4}-\d\d$/.test(r.기간 || '') && `${r.기간}-${p2(String(r.항목코드).slice(1))}` > ymd(new Date(Math.max(savedOf(f), f.mtime)));
+  l.forEach((f, i) => f.rows.forEach((r) => { if (!daily(r)) return; if (!early(f, r)) own.set(dayOf(f, r), i); else if (last.get(key(f, r)) === i) { const k = r.사업장코드 + '|' + r.기간; ahead.set(k, (ahead.get(k) || new Set()).add(r.항목코드)); } }));
+  AHEAD = [...ahead].map(([k, s]) => ({ key: k.split('|')[0], mon: k.split('|')[1], n: s.size }));
+  const part = new Map();                                                      // 문서키 → 파일 → 그 파일에서 가져온 날
+  own.forEach((i, k) => { const [doc, d] = k.split('|'), m = part.get(doc) || new Map(); part.set(doc, m); m.set(i, (m.get(i) || new Set()).add(+d)); });
+  const same = (r) => [r.문서키, r.값, r.비고].join('|'), logs = new Set();
+  l.forEach((f, i) => f.rows.forEach((r) => { if (r.양식 === 'F07' && r.구분 === '조치' && last.get(key(f, r)) === i) logs.add(same(r)); }));
+  const pick = (f, i, r) => {
+    if (daily(r)) return own.get(dayOf(f, r)) === i && !early(f, r);
+    if (last.get(key(f, r)) === i) return true;
+    if (r.양식 !== 'F07' || r.구분 !== '조치' || logs.has(same(r))) return false; // 먼저 낸 파일의 이상 기록은 그 날짜를 그 파일에서 가져왔을 때만
+    const d = day(r.값), w = String(r.비고 || '').match(/^\[(주간|야간)\]/);
+    return !!d && (w ? [w[1]] : ['주간', '야간']).some((s) => own.get([key(f, r), d.getDate(), s].join('|')) === i);
+  };
+  RAW = l.flatMap((f, i) => f.rows.filter((r) => pick(f, i, r) && !drop.has(String(r.문서키))));
+  SPLIT = [...part].filter(([, m]) => m.size > 1).map(([doc, m]) => { const r = l[[...m.keys()][0]].rows.find((r) => String(r.문서키) === doc); return { doc, mon: r.기간, site: r.사업장명, mark: doc + '|' + [...m.keys()].map((i) => l[i].id).sort().join('|'), parts: [...m].sort((a, b) => a[0] - b[0]).map(([i, s]) => ({ file: l[i].name, days: [...s].sort((a, b) => a - b) })) }; });
+  HURT = l.filter((f) => f.hurt).map((f) => f.name);
   BAD = l.filter((f) => f.bad).map((f) => f.name); NONE = l.filter((f) => !f.bad && !f.rows.length).map((f) => f.name);
 }
-async function clearAll() { FILES.clear(); DIR = null; DEMO = false; for (const k of ['drop', 'apart']) store.set(k, null); await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
+async function clearAll() { FILES.clear(); OPENED.clear(); DIR = null; DEMO = false; for (const k of ['drop', 'apart']) store.set(k, null); await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
 
-async function openDir(h, at) { const all = []; for await (const x of h.values()) { const path = at + '/' + x.name; if (x.kind === 'file') { if (/\.xls[xm]$/i.test(x.name)) all.push({ file: await x.getFile(), path }); } else all.push(...await openDir(x, path)); } return all; }
+async function openDir(h, at) { const all = []; for await (const x of h.values()) { const path = at + '/' + x.name; if (x.kind === 'file') { if (SHEET.test(x.name) || ZIP.test(x.name)) all.push({ file: await x.getFile(), path }); } else all.push(...await openDir(x, path)); } return all; }
 async function link(h) {
   const same = DIR && await DIR.handle.isSameEntry(h).catch(() => false);
   DIR = { id: same ? DIR.id : String(Date.now()), name: h.name, handle: h };
@@ -317,18 +360,18 @@ function calc(mon) {
   const meta = RAW.filter((r) => r.구분 === 'META');
   const has = new Set(meta.map((r) => [r.양식, r.사업장코드, r.기간].join('|')));
   // 일일점검: 날짜별
-  const cal = {};
-  for (const r of RAW) if (r.양식 === 'F07' && r.구분 === '일별' && r.기간 === mon && r.사업장코드) { const n = +String(r.항목코드).slice(1), c = (cal[r.사업장코드] ??= {}); c[n] = Math.max(c[n] || 0, r.값); }
+  const cal = {}, worked = (c) => Object.values(c || {}).filter(Boolean).length;
+  for (const r of RAW) if (r.양식 === 'F07' && r.구분 === '일별' && r.기간 === mon && r.사업장코드) { const n = +String(r.항목코드).slice(1), c = (cal[r.사업장코드] ??= {}); c[n] = Math.max(c[n] || 0, r.값); }   // 0 = 휴무
   // 사업장이 월간보고에 '해야 하는 횟수'를 적었고 그만큼 했으면 빠진 날이 없는 것이다(주말에 쉬는 곳)
   const num = (s, c) => { const r = RAW.find((x) => x.양식 === 'F09' && x.사업장코드 === s.key && x.기간 === mon && x.항목코드 === c); return r ? +r.값 : 0; };
   const holes = sites.map((s) => {
     const c = cal[s.key], ds = Object.keys(c || {}).map(Number); if (!ds.length || (num(s, 'dailyExpected') && num(s, 'dailySubmitted') >= num(s, 'dailyExpected'))) return [];
     const to = today > heads.find((d) => d.col === 'F07').due ? days : Math.max(...ds);        // 마감 전이면 마지막으로 적은 날까지만 본다
-    return Array.from({ length: to }, (_, i) => i + 1).filter((d) => !c[d]);
+    return Array.from({ length: to }, (_, i) => i + 1).filter((d) => !(d in c));
   });
   const board = sites.map((s, i) => heads.map((d) => {
     if (!d.on || (skip[s.key] || []).includes(d.col)) return ['—', 'off'];
-    if (d.col === 'F07') { const n = Object.keys(cal[s.key] || {}).length; if (n) return n >= days || (today > d.due && !holes[i].length) ? ['제출', 'ok'] : [`${days}일 중 ${n}일`, 'mid']; }
+    if (d.col === 'F07') { const all = Object.keys(cal[s.key] || {}).length, n = worked(cal[s.key]); if (all) return all >= days || (today > d.due && !holes[i].length) ? ['제출', 'ok'] : [`${days - all + n}일 중 ${n}일`, 'mid']; }
     else if (has.has([d.form, s.key, d.key].join('|'))) return ['제출', 'ok'];
     return today <= d.due ? ['마감 전', 'off'] : ['미제출', 'no'];
   }));
@@ -351,13 +394,16 @@ function calc(mon) {
   // 이번 달에 온 양식(일일점검은 위 날짜 표에 있으므로 뺀다). 사고·작업중지가 맨 위.
   const group = new Map();
   for (const r of RAW) { const k = r.양식 + '|' + r.문서키 + '|' + r.파일명; group.has(k) ? group.get(k).push(r) : group.set(k, [r]); }
-  const docs = [...group.values()].map((rows) => ({ rows, m: rows.find((r) => r.구분 === 'META') })).filter(({ m }) => m && m.양식 !== '표지' && m.양식 !== 'F07' && String(m.기준일 || '').startsWith(mon))
+  const every = [...group.values()].map((rows) => ({ rows, m: rows.find((r) => r.구분 === 'META') })).filter(({ m }) => m && m.양식 !== '표지' && m.양식 !== 'F07' && !blank(m.기준일))
     .map(({ rows, m }) => ({ rows, form: m.양식, name: m.양식명, site: m.사업장명 || '(이름 없음)', key: m.사업장코드, id: m.문서키, date: m.기준일, who: m.작성자, file: m.파일명, hot: m.양식 === 'F04' || m.양식 === 'F10', text: brief(m.양식, rows) }))
-    .sort((a, b) => b.hot - a.hot || a.date.localeCompare(b.date) || a.site.localeCompare(b.site));
+    .sort((a, b) => b.hot - a.hot || a.date.localeCompare(b.date) || a.site.localeCompare(b.site)), docs = every.filter((d) => d.date.startsWith(mon));
+  // 사고·작업중지 보고는 다른 달 화면을 보고 있어도 알린다(최근 60일 안에 저장한 파일). 이미 일어난 일인데 받은 날보다 뒤의 날짜면 연도를 잘못 적은 것이다
+  const fileOf = (d) => [...FILES.values()].find((f) => f.rows.includes(d.rows[0])), after = every.filter((d) => ['F02', 'F04', 'F05', 'F10'].includes(d.form) && d.date > ymd(today)).filter((d) => { const f = fileOf(d); return f && d.date > ymd(new Date(Math.max(savedOf(f), f.mtime))); });
+  const hot = every.filter((d) => { if (!d.hot) return false; if (d.date.startsWith(mon) || after.includes(d)) return true; const f = !DEMO && fileOf(d); return !!f && t - savedOf(f) < 60 * 864e5; });
   const known = new Set(sites.map((s) => s.key));
   const strange = [...new Map(meta.filter((r) => r.사업장코드 && !known.has(r.사업장코드)).map((r) => [r.사업장코드, r.사업장명])).values()];
   const empty = [...new Set(meta.filter((r) => blank(r.사업장코드) || blank(r.기준일)).map((r) => r.파일명))];
-  const o = { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty, docs, holes };
+  const o = { Y, M, days, today, mon, worked, heads, sites, board, cal, acts, year, strange, empty, docs, holes, hot, after };
   o.twins = twins(o); o.todo = todo(o); return o;
 }
 // ---------------------------------------------------------------- 지금 할 일: 사업장마다 말로 풀어 쓴다
@@ -375,11 +421,13 @@ function todo(o) {
     const ask = [], late = o.board[i].map((c, j) => c[1] === 'no' ? o.heads[j] : null).filter(Boolean), whole = late.some((d) => d.col === '표지');
     if (whole) ask.push(`${o.M}월 안전장부 미제출`);
     for (const d of late) if (d.col !== '표지' && !(whole && d.unit === '월')) ask.push(`${d.unit === '월' ? d.label : `${d.show} ${d.label}`} 미제출`);
+    for (const a of AHEAD) if (a.key === s.key && a.mon === o.mon && !DEMO) ask.push(`일일점검 제출일 이후 날짜 기재 ${a.n}일분(집계 제외): 이전 달 파일 재사용 여부 확인`);
+    for (const d of o.after) if (d.key === s.key) ask.push(`${FORM[d.form] || d.name} 일자 확인 필요: ${d.date} (제출일 이후 날짜)`);
     if (o.holes[i].length) ask.push(`일일점검 미실시 ${o.holes[i].length}일: ${dayList(o.holes[i])}`);
     const fix = o.acts.filter((a) => a.late && keyOf(a.site) === s.key);
     for (const a of fix.slice(0, 4)) ask.push(`미완료 조치: ${String(a.note || a.item || a.form).replace(/^\[[^\]]+\] |^\d+\. /, '')} (${a.at.getMonth() + 1}/${a.at.getDate()} 발생, 기한 ${a.late}일 경과)`);
     if (fix.length > 4) ask.push(`그 외 미완료 조치 ${fix.length - 4}건`);
-    const news = o.docs.map((d, n) => ({ d, n })).filter(({ d }) => d.hot && d.key === s.key && !seen.includes(seenKey(d)));
+    const news = o.hot.map((d, n) => ({ d, n })).filter(({ d }) => d.key === s.key && !seen.includes(seenKey(d)));
     const two = o.twins.map((t, n) => ({ t, n })).filter(({ t }) => t.key === s.key);
     return { i, s, ask, news, two, n: ask.length + news.length + two.length };
   }).filter((x) => x.n).sort((a, b) => b.news.length + b.two.length - a.news.length - a.two.length || b.ask.length - a.ask.length || a.s.name.localeCompare(b.s.name));
@@ -398,11 +446,15 @@ function draw() {
   const o = OUT = calc(MON), wd = '일월화수목금토', md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일까지`;
   $('mName').textContent = `${o.Y}년 ${o.M}월`;
   const w = [];
-  if (BAD.length) w.push(`<div>열람 불가 파일: ${BAD.map(esc).join(', ')} — 암호 설정 또는 지정 양식이 아닌 파일입니다. 사업장에 재제출을 요청하십시오.</div>`);
+  if (BAD.length) w.push(`<div>열람 불가 파일: ${BAD.map(esc).join(', ')} — 암호 설정, 지정 양식이 아닌 파일 또는 엑셀 통합 문서(.xlsx)가 아닌 파일입니다. 사업장에 재제출을 요청하십시오.</div>`);
+  if (HURT.length) w.push(`<div>수식 손상 파일: ${HURT.map(esc).join(', ')} — 일부 기재 내용이 집계에서 누락될 수 있습니다. 배포한 빈 파일에 다시 작성하여 제출하도록 요청하십시오.</div>`);
+  const apart = store.get('apart', []), split = DEMO ? [] : SPLIT.filter((x) => x.mon === MON && !apart.includes(x.mark)), span = (l) => l.reduce((a, d) => { const e = a[a.length - 1]; if (e && e[1] === d - 1) e[1] = d; else a.push([d, d]); return a; }, []).map(([a, b]) => a === b ? a + '일' : `${a}~${b}일`).join(', ');
+  split.forEach((x, n) => w.push(`<div>일일점검 파일 ${x.parts.length}건 합산: ${esc(x.site)} — ${x.parts.map((p) => `${esc(p.file)} (${span(p.days)})`).join(', ')} <button type="button" data-split="${n}">확인 완료</button><br>작성 월을 잘못 선택한 파일이 포함된 경우 '설정 → 등록 파일 관리'에서 해당 파일을 제외하고 재제출을 요청하십시오.</div>`));
   if (NONE.length) w.push(`<div>기재 내용이 없는 파일: ${NONE.map(esc).join(', ')}</div>`);
   if (o.empty.length) w.push(`<div>사업장명 또는 날짜 미기재 파일: ${o.empty.map(esc).join(', ')}</div>`);
   if (o.strange.length) w.push(`<div>미등록 사업장: ${o.strange.map(esc).join(', ')} <button type="button" id="addS">목록에 추가</button><br>사업장명 표기가 다른 경우, 목록과 동일한 명칭으로 수정하여 재제출하도록 요청하십시오.</div>`);
   $('warn').hidden = !w.length; $('warn').innerHTML = w.join('');
+  document.querySelectorAll('[data-split]').forEach((b) => { b.onclick = () => { store.set('apart', [...store.get('apart', []), split[b.dataset.split].mark]); draw(); }; });
   if (o.strange.length) $('addS').onclick = () => { store.set('list', [...siteList(), ...o.strange.map((n) => ({ name: String(n).trim() }))]); draw(); };
   const lack = o.board.flat().filter((c) => c[1] === 'no').length, over = o.acts.filter((a) => a.late).length, hot = o.docs.filter((d) => d.hot).length, came = o.sites.filter((s) => RAW.some((r) => r.구분 === 'META' && r.사업장코드 === s.key && String(r.기준일).startsWith(MON))).length;
   const holes = o.holes.reduce((n, l) => n + l.length, 0);
@@ -416,18 +468,18 @@ function draw() {
     (store.get('list', null) ? '' : `<br>제출 이력이 없는 사업장은 표시되지 않습니다. <button type="button" class="txt" id="addL" style="min-height:0;padding:0">전체 사업장 등록</button>`);
   if ($('addL')) $('addL').onclick = () => $('bSites').click();
   $('todo').innerHTML = o.todo.map((x, k) => `<div class="card${x.news.length || x.two.length || o.board[x.i].some((c) => c[1] === 'no') ? '' : ' soft'}"><div class="who"><h3>${esc(x.s.name)}</h3><span>${esc([x.s.who, x.s.tel].filter(Boolean).join(' '))}</span></div><ul>` +
-    x.two.map(({ t, n }) => `<li><b style="color:var(--red)">${FORM[t.form]} ${t.l.length}건 — 중복 여부 확인 필요</b><button type="button" data-twin="${n}">확인</button></li>`).join('') + x.news.map(({ d, n }) => `<li><b style="color:var(--red)">${d.date.slice(5, 7) * 1}월 ${d.date.slice(8) * 1}일 ${FORM[d.form]} 접수</b><button type="button" data-news="${n}">내용 보기</button></li>`).join('') + x.ask.map((t) => `<li>${esc(t)}</li>`).join('') +
+    x.two.map(({ t, n }) => `<li><b style="color:var(--red)">${FORM[t.form]} ${t.l.length}건 — 중복 여부 확인 필요</b><button type="button" data-twin="${n}">확인</button></li>`).join('') + x.news.map(({ d, n }) => `<li><b style="color:var(--red)">${+d.date.slice(0, 4) === o.Y ? '' : d.date.slice(0, 4) + '년 '}${d.date.slice(5, 7) * 1}월 ${d.date.slice(8) * 1}일 ${FORM[d.form]} 접수</b><button type="button" data-news="${n}">내용 보기</button></li>`).join('') + x.ask.map((t) => `<li>${esc(t)}</li>`).join('') +
     `</ul>${x.ask.length ? `<button type="button" class="go" data-say="${k}">요청 문구 복사</button>` : ''}</div>`).join('');
   document.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => copy(letter(OUT.todo[b.dataset.say])); });
-  document.querySelectorAll('[data-news]').forEach((b) => { b.onclick = () => { const d = OUT.docs[b.dataset.news]; doc(d); store.set('seen', [...store.get('seen', []), seenKey(d)]); $('dDoc').onclose = () => { $('dDoc').onclose = null; draw(); }; }; });
+  document.querySelectorAll('[data-news]').forEach((b) => { b.onclick = () => { const d = OUT.hot[b.dataset.news]; doc(d); store.set('seen', [...store.get('seen', []), seenKey(d)]); $('dDoc').onclose = () => { $('dDoc').onclose = null; draw(); }; }; });
   document.querySelectorAll('[data-twin]').forEach((b) => { b.onclick = () => twin(OUT.twins[b.dataset.twin]); });
   $('d1').textContent = lack ? '적색: 기한 경과 미제출 (클릭 시 담당자 확인)' : '기한이 도래한 서류는 모두 제출되었습니다.';
   $('t1').innerHTML = `<table><tr><th class="name">사업장</th>${o.heads.map((d) => `<th>${d.label}<small>${d.on ? d.show : ''}</small><small>${d.on ? md(d.due) : '4~9월'}</small></th>`).join('')}</tr>` +
     o.sites.map((s, i) => `<tr><td class="name">${esc(s.name)}</td>${o.board[i].map(([t, c], j) => `<td class="${c}${o.heads[j].col !== '표지' && o.heads[j].on ? ' can' : ''}" ${o.heads[j].col !== '표지' && o.heads[j].on ? `tabindex="0" data-c="${i},${j}"` : c === 'no' ? `tabindex="0" data-c="${i},${j}"` : ''}>${t}</td>`).join('')}</tr>`).join('') + '</table>';
   const dl = Array.from({ length: o.days }, (_, i) => i + 1), dow = (d) => new Date(o.Y, o.M - 1, d).getDay();
   $('t2').innerHTML = `<table class="cal"><tr><th class="name">사업장</th>${dl.map((d) => `<th class="${dow(d) === 0 ? 'sun' : dow(d) === 6 ? 'sat' : ''}">${d}<small>${wd[dow(d)]}</small></th>`).join('')}<th>합계</th></tr>` +
-    o.sites.map((s, i) => [s, i]).filter(([, i]) => o.board[i][1][0] !== '—').map(([s, i]) => { const c = o.cal[s.key] || {}, n = Object.keys(c).length;
-      return `<tr><td class="name">${esc(s.name)}</td>${dl.map((d) => c[d] ? (c[d] >= 100 ? '<td class="mid">!</td>' : '<td class="ok">○</td>') : `<td class="${o.holes[i].includes(d) ? 'no' : ''}"></td>`).join('')}<td><b>${n}일</b></td></tr>`; }).join('') + '</table>';
+    o.sites.map((s, i) => [s, i]).filter(([, i]) => o.board[i][1][0] !== '—').map(([s, i]) => { const c = o.cal[s.key] || {}, n = o.worked(c);
+      return `<tr><td class="name">${esc(s.name)}</td>${dl.map((d) => c[d] ? (c[d] >= 100 ? '<td class="mid">!</td>' : '<td class="ok">○</td>') : c[d] === 0 ? '<td class="off">휴</td>' : `<td class="${o.holes[i].includes(d) ? 'no' : ''}"></td>`).join('')}<td><b>${n}일</b></td></tr>`; }).join('') + '</table>';
   $('m2').textContent = holes ? `미실시 ${holes}일` : '미실시 없음';
   const open = o.acts.filter((a) => a.st !== '완료'), late = open.filter((a) => a.st === '기한 지남').length;
   $('m3').textContent = open.length ? `${open.length}건 (기한 경과 ${late}건)` : '없음'; $('m5').textContent = o.docs.length ? `${o.docs.length}건` : '없음';
@@ -443,12 +495,12 @@ function draw() {
 }
 function twin(t) {
   const val = (d, c) => { const r = d.rows.find((r) => r.항목코드 === c && !blank(r.값)); return r ? r.값 : ''; }, from = (d) => [...FILES.values()].find((f) => f.rows.includes(d.rows[0]));
-  const l = t.l.map((d) => ({ d, f: from(d) })).sort((a, b) => (b.f ? b.f.mtime : 0) - (a.f ? a.f.mtime : 0)), at = t.form === 'F04' ? 'occurredAt' : 'hazardAt';
+  const l = t.l.map((d) => ({ d, f: from(d) })).sort((a, b) => (b.f ? savedOf(b.f) : 0) - (a.f ? savedOf(a.f) : 0)), at = t.form === 'F04' ? 'occurredAt' : 'hazardAt';
   const line = (name, of) => `<tr><th>${name}</th>${l.map((x, i) => `<td>${of(x, i)}</td>`).join('')}</tr>`;
   $('wT').textContent = `${l[0].d.site} — ${FORM[t.form]} ${l.length}건`;
   $('wP').textContent = "일시를 수정하여 다시 제출한 경우 2건으로 집계됩니다. 같은 건이면 먼저 제출된 보고를 제외하고, 별개 건이면 '모두 별개 건'을 선택하십시오.";
   $('wB').innerHTML = '<table class="many">' + line('제출 순서', (x, i) => i ? '먼저 제출' : '<b>가장 최근 제출</b>') + line(t.form === 'F04' ? '발생 일시' : '위험 인지 일시', ({ d }) => `<b>${esc(val(d, at) || d.date)}</b>`) + line('장소', ({ d }) => esc(val(d, 'place') || val(d, 'location'))) +
-    line('내용', ({ d }) => esc(d.text)) + line('작성자', ({ d }) => esc(d.who)) + line('파일', ({ d, f }) => esc(d.file) + (f ? `<br>${ymd(new Date(f.mtime))} 저장` : '')) + line('', (x, i) => `<button type="button" data-drop="${i}"${i ? ' class="go"' : ''}>이 보고 제외</button>`) + '</table>';
+    line('내용', ({ d }) => esc(d.text)) + line('작성자', ({ d }) => esc(d.who)) + line('파일', ({ d, f }) => esc(d.file) + (f ? `<br>${ymd(new Date(savedOf(f)))} 저장` : '')) + line('', (x, i) => `<button type="button" data-drop="${i}"${i ? ' class="go"' : ''}>이 보고 제외</button>`) + '</table>';
   const done = (msg) => { $('dTwin').close(); if (!DEMO) rebuild(); draw(); status(); toast(msg); };
   $('wB').querySelectorAll('[data-drop]').forEach((b) => { b.onclick = () => { const { d } = l[b.dataset.drop]; store.set('drop', [...store.get('drop', []), { id: String(d.id), site: d.site, name: FORM[t.form], at: String(val(d, at) || d.date) }]); done("1건을 제외했습니다. '설정 → 등록 파일 관리'에서 복원할 수 있습니다."); }; });
   $('wOk').onclick = () => { store.set('apart', [...store.get('apart', []), t.mark]); done('별개 건으로 처리했습니다.'); };
@@ -508,7 +560,7 @@ function save() {
   const o = OUT, dl = Array.from({ length: o.days }, (_, i) => i + 1);
   const blob = xlsx([
     { name: '서류 제출 현황', w: [22, 10, 15, ...o.heads.map(() => 13)], rows: [['사업장', '담당자', '전화', ...o.heads.map((d) => `${d.label} ${d.on ? d.show : ''}`)], ...o.sites.map((s, i) => [s.name, s.who || '', s.tel || '', ...o.board[i]])] },
-    { name: '일일점검', w: [22, ...dl.map(() => 4), 7], rows: [['사업장', ...dl, '합계'], ...o.sites.map((s) => { const c = o.cal[s.key] || {}; return [s.name, ...dl.map((d) => c[d] ? (c[d] >= 100 ? ['!', 'mid'] : ['○', 'ok']) : ''), Object.keys(c).length]; })] },
+    { name: '일일점검', w: [22, ...dl.map(() => 4), 7], rows: [['사업장', ...dl, '합계'], ...o.sites.map((s) => { const c = o.cal[s.key] || {}; return [s.name, ...dl.map((d) => c[d] ? (c[d] >= 100 ? ['!', 'mid'] : ['○', 'ok']) : c[d] === 0 ? ['휴', 'off'] : ''), o.worked(c)]; })] },
     { name: '조치 현황', w: [20, 12, 14, 34, 8, 34, 24, 12, 12, 12, 10, 26], rows: [['사업장', '발생일', '출처', '점검 항목', '판정', '이상 내용', '조치 내용', '조치 기한', '조치 완료일', '상태', '경과 일수', '파일'], ...o.acts.map((a) => [a.site, ymd(a.at), a.form, a.item || '', [a.judge, a.judge === '불량' ? 'no' : 'mid'], a.note ?? '', a.act ?? '', ymd(a.due), a.done ?? '', [a.st === '기한 지남' ? '기한 경과' : a.st, { 완료: 'ok', '기한 지남': 'no', 진행중: 'mid' }[a.st]], a.late ?? '', a.file])] },
     { name: '당월 접수 서류', w: [20, 12, 24, 60, 12, 26], rows: [['사업장', '날짜', '양식', '내용', '작성자', '파일'], ...o.docs.map((d) => [d.site, d.date, d.name, d.text, d.who || '', d.file])] },
     { name: '기재 내용 전체', w: [20, 12, 22, 34, 44, 8, 30, 30, 12], rows: [['사업장', '날짜', '양식', '항목', '기재 내용', '판정', '이상 내용', '조치 내용', '조치 완료일'], ...o.docs.flatMap((d) => d.rows.filter((r) => r.구분 !== 'META').map((r) => [d.site, d.date, d.name, r.항목명 ?? '', r.값 ?? '', r.판정 ?? '', r.비고 ?? '', r.조치내용 ?? '', r.조치완료일 ?? '']))] },
@@ -548,8 +600,8 @@ async function linked(h) {
   if (got && !got.total && !FILES.size) say('연결한 폴더에 엑셀 파일이 없습니다', '폴더 연결은 완료되었습니다. 이 폴더에 파일을 저장하면 자동으로 등록됩니다.'); else show();
 }
 function files() {
-  const l = [...FILES.values()].sort((a, b) => b.mtime - a.mtime), nm = (f) => (f.rows.find((r) => !blank(r.사업장명)) || {}).사업장명 || '';
-  $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장일</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '열람 불가' : esc(nm(f)) || '미기재'}</td><td>${ymd(new Date(f.mtime))}</td><td><button type="button" data-f="${i}">${f.off ? '복원' : '제외'}</button></td></tr>`).join('') + '</table>';
+  const l = [...FILES.values()].sort((a, b) => savedOf(b) - savedOf(a)), nm = (f) => (f.rows.find((r) => !blank(r.사업장명)) || {}).사업장명 || '';
+  $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장일</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '열람 불가' : esc(nm(f)) || '미기재'}</td><td>${ymd(new Date(savedOf(f)))}</td><td><button type="button" data-f="${i}">${f.off ? '복원' : '제외'}</button></td></tr>`).join('') + '</table>';
   const drop = store.get('drop', []);
   if (drop.length) $('lFiles').innerHTML += '<h3 style="font-size:16px;margin:18px 0 6px">중복으로 제외한 보고</h3><table><tr><th class="name">사업장</th><th>보고</th><th>일시</th><th></th></tr>' + drop.map((x, i) => `<tr><td class="name">${esc(x.site)}</td><td>${esc(x.name)}</td><td>${esc(x.at)}</td><td><button type="button" data-back="${i}">복원</button></td></tr>`).join('') + '</table>';
   $('lFiles').querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { store.set('drop', drop.filter((_, i) => i !== +b.dataset.back)); rebuild(); if (!$('view').hidden) { draw(); status(); } files(); }; });
