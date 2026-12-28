@@ -438,6 +438,56 @@ def fill_hq(src, dst, raw, acts, ref_month=REF_MONTH):
 ERR = re.compile(r'^(#REF!|#NAME\?|#VALUE!|#DIV/0!|#N/A|#NUM!|#NULL!|Err:\d+)')
 
 
+def easy_file():
+    """처음 쓰는 사람처럼 노란 칸만 적은 파일. 나머지는 저절로 채워져야 한다."""
+    f = Site('잠실 물류센터', datetime(2026, 11, 1), '최점검')
+    f.day(3, attend=9, tbm=9, i10='×')
+    f.day(4, attend=9, tbm=9, all='○')
+    f.day(5, attend=9, i2='△', i11='x')
+    f.day(6, '야간', attend=2, i12='△')
+    f.log(1, date=datetime(2026, 11, 3), text='소화기 압력 부족')
+    f.log(2, date=datetime(2026, 11, 5), text='계단 물기', item='2. 통로·계단 미끄럼·장애물', action='닦음', done=datetime(2026, 11, 5))
+    f.log(3, date=datetime(2026, 11, 6), text='무전기 방전')
+    f.log(4, date=datetime(2026, 11, 7), text='출입증 추가 요청', kind='고객 요청')
+    ws = f.wb[B.TAB['F06']]                                  # 폭염점검: ○ 하나 + 문제 하나
+    f.date('F06', datetime(2026, 11, 2))
+    r = next(c.row for c in ws['A'] if str(c.value).startswith('아래를 다 확인했고'))
+    f.put(ws.cell(r, 10), '○')
+    f.judge('F06', 'H04', '주의', '물 부족')
+    ws = f.wb[B.TAB['F09']]                                  # 월간보고: 주차·미화 업무 없음
+    for r in range(1, ws.max_row):
+        if ws.cell(r, 1).value in ('주차', '미화') and ws.cell(r, 11).protection.locked is False:
+            f.put(ws.cell(r, 11), '없음')
+    d = WORK / 'easy'
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    f.save(d / '쉬운.xlsx')
+    soffice('xlsx', d / 'calc', [d / '쉬운.xlsx'])
+
+
+def check_easy():
+    wb = openpyxl.load_workbook(WORK / 'easy' / 'calc' / '쉬운.xlsx', data_only=True)
+    e = errors(wb)
+    check(not e, f'계산 오류 없음 {e[:3]}')
+    lg = wb[F7.LOG_SHEET]
+    row = lambda i: tuple(lg.cell(F7.LOG_TOP + i, F7.log_col(k)).value or '' for k in ('item', 'judge', 'shift', 'kind', 'owner', 'state'))
+    check(row(0) == ('10. 소화기', '불량', '주간', '점검 이상', '최점검', '기한 지남'), f'날짜와 문제만 적으면 나머지가 채워짐 {row(0)}')
+    check(row(1) == ('2. 통로·계단 미끄럼·장애물', '주의', '주간', '점검 이상', '최점검', '완료'), f'그날 문제가 둘이면 항목만 고름 {row(1)}')
+    check(row(2) == ('12. AED·비상연락망', '주의', '야간', '점검 이상', '최점검', '기한 지남'), f'밤 근무에서 나온 것 {row(2)}')
+    check(row(3) == ('', '', '', '고객 요청', '최점검', '') and row(4)[:4] == ('', '', '', ''), f'점검과 상관없는 기록 {row(3)}')
+    check(str(lg['A3'].value).startswith('아직 안 적은 문제가 1건 있습니다. 5일'), f'무엇부터 적을지 {lg["A3"].value[:40]}')
+    g = wb[F7.MONTH['주간']]
+    who = [g.cell(F7.R_WHO, F7.D1 + d).value or '' for d in range(5)]
+    check(who == ['', '', '최점검', '최점검', '최점검'], f'점검한 사람은 저절로 {who}')
+    rows = {t: [[c.value for c in r] for r in ws[ref][1:]] for ws in wb.worksheets for t, ref in ws.tables.items()}
+    j6 = [r[13] for r in rows['취합_F06'] if r[8] == '점검']
+    check(j6.count('양호') == len(j6) - 1 and j6.count('주의') == 1, f'○ 하나로 나머지 {len(j6) - 1}개가 양호')
+    n9 = [(r[13], r[14]) for r in rows['취합_F09'] if r[8] == '점검' and r[13]]
+    check(len(n9) >= 7 and set(n9) == {('해당없음', '그 업무 없음')}, f'없는 업무 {len(n9)}항목은 해당없음')
+    top = wb[B.TAB['F09']]['C4'].value
+    check(str(top).startswith('노란 칸만 적으면 됩니다 ('), f'양식 맨 위: {top}')
+
+
 def errors(wb):
     return [f'{ws.title}!{c.coordinate}={c.value}' for ws in wb.worksheets for row in ws.iter_rows()
             for c in row if isinstance(c.value, str) and ERR.match(c.value)]
@@ -460,7 +510,10 @@ def main():
     print('   ' + ', '.join(made))
     if calc.exists():
         shutil.rmtree(calc)
+    ez = multiprocessing.get_context('fork').Process(target=easy_file)
+    ez.start()
     soffice('xlsx', calc, [inbox / n for n in made] + [inbox / BROKEN])
+    ez.join()
     for n in made:
         wb = calc_book(calc / n)
         e = errors(wb)
@@ -472,22 +525,26 @@ def main():
     m = wb[B.MENU]
     check(m[B.NAME_CELL].value == '강남 오피스타워 2026-11', f'추천 파일 이름 {m[B.NAME_CELL].value}')
     mark = {c: m[f'K{r}'].value or '' for c, r in B.POS.items()}
-    did = {c for c, v in mark.items() if v == '작성함'}
-    check(did == {'F07L', 'F09', 'F04', 'F02', 'N3', 'N1', 'F08A', 'F08C'}, f'메뉴 "작성함" {sorted(did)}')
+    did = {c for c, v in mark.items() if v == '작성함' or v.startswith('덜 씀')}
+    check(did == {'F09', 'F04', 'F02', 'N3', 'N1', 'F08A', 'F08C'} and mark['F08A'] == '작성함' and mark['F04'].startswith('덜 씀'), f'메뉴 쓴 양식 {sorted(did)} · 사고 {mark["F04"]}')
+    check(mark['F07L'] == '2건 적기', f'메뉴 이상·조치 기록 {mark["F07L"]}')
     check((mark['F07'], mark['F07N']) == ('30일 중 3일', '30일 중 2일'), f'메뉴 일일점검 {mark["F07"]} / {mark["F07N"]}')
-    check(all(mark[c] == '' for c in mark if c not in did | {'F07', 'F07N'}), '11월이라 나머지 칸은 빈칸')
+    check(all(mark[c] in ('', '이번 달은 안 씀') for c in mark if c not in did | {'F07', 'F07N', 'F07L'}), '11월이라 나머지는 안 씀')
     check(calc_book(calc / '여의도 (1).xlsx')[B.MENU][f'K{B.POS["F07"]}'].value == '작성함', '30일 다 적으면 작성함')
     left = {sh: [wb[F7.MONTH[sh]].cell(F7.R_MISS, F7.D1 + d).value for d in range(31)] for sh in F7.SHIFTS}
     check(sum(left['주간']) == 0 and left['야간'][2] == 2 and sum(left['야간']) == 2, f'아직 안 적은 이상 기록 낮 {sum(left["주간"])} · 밤 {sum(left["야간"])}')
     blank_wb = calc_book(calc / '강남 12월.xlsx')[B.MENU]
     m12 = {c: blank_wb[f'K{r}'].value or '' for c, r in B.POS.items()}
     check((m12['F07'], m12['F09'], m12['F06'], m12['N1'], m12['N2'], m12['F10B'], m12['F08B'], m12['N4'], m12['F04']) ==
-          ('쓸 차례', '쓸 차례', '', '아직이면 쓰기', '아직이면 쓰기', '아직이면 쓰기', '작성함', '작성함', ''), f'12월 메뉴 표시 {m12}')
+          ('쓸 차례', '쓸 차례', '이번 달은 안 씀', '아직이면 쓰기', '아직이면 쓰기', '아직이면 쓰기', m12['F08B'], m12['N4'], '') and all(m12[c].startswith('덜 씀') for c in ('F08B', 'N4', 'F01')), f'12월 메뉴 표시 {m12}')
     auto = {k: wb['월간보고'][B.DRAWN['F09'].fields[k][0].split('!')[1].replace('$', '')].value for k in
             ('incidents', 'nearMiss', 'violations', 'stopWork', 'voices', 'ptw', 'eduSessions', 'eduAttendees', 'drills',
              'dailySubmitted', 'dailyRate', 'actsOpened', 'actsClosed', 'actsOverdue')}
     check(auto == dict(incidents=1, nearMiss=1, violations=0, stopWork=0, voices=1, ptw=1, eduSessions=1, eduAttendees=3, drills=0,
                        dailySubmitted=5, dailyRate=50, actsOpened=4, actsClosed=2, actsOverdue=2), f'월간보고 자동 칸 {auto}')
+
+    print('노란 칸만 적은 파일')
+    check_easy()
 
     print('원본 합치기(파워 쿼리 흉내)')
     raw, seen = query_raw(inbox, calc)

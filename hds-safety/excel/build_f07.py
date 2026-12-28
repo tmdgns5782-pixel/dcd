@@ -55,11 +55,11 @@ KINDS = [('점검 이상', 'sec_items'), ('사고', 'accidentCount'), ('아차�
          ('안부 미응답', 'noReplyAction'), ('고객 요청', 'clientNotice'), ('인수인계', 'handoverNote'),
          ('근로자 건의', 'workerVoice'), ('기타', None)]
 
-# 이상·조치 기록 열: (키, 머리글, 너비)
-LOG_COLS = [('no', '번호', 4.4), ('date', '일자 *', 10.2), ('shift', '근무조', 6.2), ('kind', '구분 *', 10.5),
-            ('item', '어느 항목 (점검표 번호)', 21), ('judge', '판정', 6.2), ('text', '내용 (위치·상태·한 일)', 29),
-            ('action', '조치 내용', 25), ('owner', '담당', 8), ('due', '기한 (자동)', 10.2),
-            ('done', '완료일', 10.2), ('state', '상태 (자동)', 8.4)]
+# 이상·조치 기록 열: (키, 머리글, 너비). 앞의 네 칸(날짜·문제·조치·고친 날)만 사람이 적고, 나머지는 일일점검에서 따라온다.
+LOG_COLS = [('no', '번호', 4.4), ('date', '날짜 *', 11), ('text', '무슨 문제였나 *', 34), ('action', '어떻게 했나', 30), ('done', '고친 날', 11),
+            ('item', '어느 항목', 21), ('judge', '정도', 6.2), ('shift', '낮·밤', 6.2), ('kind', '구분', 9.5), ('owner', '담당', 8),
+            ('due', '기한', 10.2), ('state', '상태', 8.4)]
+LOG_HAND = ('date', 'text', 'action', 'done')
 LOG_TOP = 5
 LOG_ROWS = 60
 
@@ -157,8 +157,7 @@ def month_sheet(wb, lists, head, items, shift):
         f=font(16, True, INK), border=False, al=Alignment(vertical='center'))
     ws.row_dimensions[1].height = 28
     ws.row_dimensions[2].height = 18
-    box(ws, 3, 1, 3, last, "하루에 세로로 한 줄입니다. 다 돌아봤는데 문제가 없으면 '전부 양호' 칸에 ○ 하나만 적으면 끝입니다. "
-        "문제가 있는 날은 그 항목에 △(주의)나 ×(불량)를 적고, '이상·조치 기록'에 무슨 일인지 한 줄 적습니다.", f=font(9.5, color='363A58'), bg='FFF8E1', border=False,
+    box(ws, 3, 1, 3, last, "하루에 세로 한 줄. 노란 칸 세 개만 적으면 끝입니다: ① 출근 인원 ② 안전회의 참석 인원 ③ 문제가 없으면 ○.     문제가 있으면 ○ 대신 그 항목에 △(주의)나 ×(불량)를 고르고, 위의 빨간 글을 누릅니다.", f=font(10, True, color='363A58'), bg='FFF8E1', border=False,
         al=Alignment(wrap_text=True, vertical='center', indent=1))
     ws.row_dimensions[3].height = 22
     ws.row_dimensions[4].height = 4
@@ -182,7 +181,7 @@ def month_sheet(wb, lists, head, items, shift):
     wk = f'${DL}${R_WK}:${DR}${R_WK}'
     row = lambda r: f'${DL}{r}:${DR}{r}'
     zero = '#,##0;-#,##0;"·"'
-    for r, t in ((R_ATT, '출근 인원 (명)'), (R_TBM, '작업 전 안전회의(TBM) 참석 (명)'), (R_ALL, "전부 양호 — 문제가 없으면 여기에 ○ 하나")):
+    for r, t in ((R_ATT, '출근 인원 (명)'), (R_TBM, '작업 전 안전회의(TBM) 참석 (명)'), (R_ALL, "문제가 없으면 여기에 ○ 하나")):
         label(r, None, t, bg='E3F1E7' if r == R_ALL else None)
         for d in range(DAYS):
             box(ws, r, D1 + d, r, D1 + d, None, **big)
@@ -192,17 +191,17 @@ def month_sheet(wb, lists, head, items, shift):
             box(ws, R_ITEM + i, D1 + d, R_ITEM + i, D1 + d, None, **big)
         box(ws, R_ITEM + i, last, R_ITEM + i, last, f'={count_of(row(R_ITEM + i), BAD)}', f=font(9.5, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
     label(R_BAD, None, '△·× 개수 (자동)', bg=CALC)
-    label(R_MISS, None, "'이상·조치 기록'에 아직 안 적은 것 (자동)", bg=CALC)
-    label(R_WHO, None, '점검한 사람')
+    label(R_MISS, None, "무슨 문제였는지 아직 안 적은 것 (자동)", bg=CALC)
+    label(R_WHO, None, '점검한 사람 (다른 사람이면 고쳐 적기)')
     want = '"야간"' if shift == '야간' else '"<>야간"'
     for d in range(1, DAYS + 1):
         c, ci = L(D1 + d - 1), D1 + d - 1
         n = count_of(f'{c}{R_ITEM}:{c}{R_LAST}', BAD)
         dt = f'DATE(YEAR({mo}),MONTH({mo}),{c}${R_DAY})'
-        got = f'COUNTIFS({log_ref("date")},{dt},{log_ref("kind")},"점검 이상",{log_ref("shift")},{want})'
+        got = f'COUNTIFS({log_ref("date")},{dt},{log_ref("kind")},"점검 이상",{log_ref("shift")},{want},{log_ref("text")},"?*")'
         box(ws, R_BAD, ci, R_BAD, ci, f'={n}', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
         box(ws, R_MISS, ci, R_MISS, ci, f'=IF(OR({mo}="",{c}{R_WK}="−"),0,MAX(0,{c}{R_BAD}-{got}))', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
-        box(ws, R_WHO, ci, R_WHO, ci, None, f=font(8.5), lock=False, al=Alignment(horizontal='center', vertical='center', textRotation=255, shrink_to_fit=True))
+        box(ws, R_WHO, ci, R_WHO, ci, f'=IF(COUNTA({c}{R_ATT}:{c}{R_LAST})>0,{head["writer"]}&"","")', f=font(8.5), lock=False, al=Alignment(horizontal='center', vertical='center', textRotation=255, shrink_to_fit=True))
     for r in (R_ATT, R_TBM, R_BAD, R_MISS):
         box(ws, r, last, r, last, f'=SUMIFS({row(r)},{wk},"<>−")', f=font(9.5, True, NAVY), bg=CALC, al=X.CENTER, fmt=zero)
     box(ws, R_ALL, last, R_ALL, last, f'={checked(shift, own=False)}&"일"', f=font(9.5, True, NAVY), bg=CALC, al=X.CENTER)
@@ -219,10 +218,17 @@ def month_sheet(wb, lists, head, items, shift):
     ws.conditional_formatting.add(grid, FormulaRule(formula=[f'{DL}${R_WK}="−"'], fill=fill('C9CCD9'), font=Font(name=X.FONT, color='8A8FA3'), stopIfTrue=True))
     mark_colors(ws, f'{DL}{R_ALL}:{DR}{R_LAST}', f'{DL}{R_ALL}')
     ws.conditional_formatting.add(f'{DL}{R_MISS}:{SUM}{R_MISS}', FormulaRule(formula=[f'{DL}{R_MISS}>0'], fill=fill('E03024'), font=Font(name=X.FONT, color='FFFFFF', bold=True)))
+    for d in range(DAYS):                               # 그날 날짜(조건부 서식은 다른 시트를 못 보므로 4번 줄에 숨겨 둔다)
+        c = L(D1 + d)
+        ws[f'{c}4'] = f'=IF({mo}="","",IF({c}${R_WK}="−","",DATE(YEAR({mo}),MONTH({mo}),{c}${R_DAY})))'
+        ws[f'{c}4'].number_format = ';;;'
+    past = lambda c0: f'AND(ISNUMBER({DL}$4),{DL}$4<=TODAY(),{c0})'      # 오늘까지인데 안 적은 날은 노랗게
+    ws.conditional_formatting.add(f'{DL}{R_ATT}:{DR}{R_TBM}', FormulaRule(formula=[past(f'{DL}{R_ATT}=""')], fill=fill(X.MUST)))
+    ws.conditional_formatting.add(f'{DL}{R_ALL}:{DR}{R_ALL}', FormulaRule(formula=[past(f'COUNTA({DL}${R_ALL}:{DL}${R_LAST})=0')], fill=fill(X.MUST)))
     for w, fg, bg in (('일', 'C8281D', 'FBE3E1'), ('토', '2350B8', 'E2E9FA')):
         ws.conditional_formatting.add(f'{DL}{R_WK}:{DR}{R_WK}', FormulaRule(formula=[f'{DL}{R_WK}="{w}"'], font=Font(name=X.FONT, color=fg, bold=True), fill=fill(bg)))
     r = R_WHO + 1
-    box(ws, r, 1, r, last, '○ 양호    △ 주의    × 불량    − 우리 사업장에 없음          사고나 급한 위험은 바로 전화합니다. 아픈 사람은 이름·병명을 적지 않습니다.',
+    box(ws, r, 1, r, last, '○ 양호    △ 주의    × 불량    − 우리 사업장에 없음          고친 뒤에도 △·×는 지우지 않습니다.          사고나 급한 위험은 바로 전화합니다. 아픈 사람은 이름·병명을 적지 않습니다.',
         f=font(9, color=MUTED), border=False, al=Alignment(vertical='center'))
     ws.row_dimensions[r].height = 16
     ws.print_area = f'A1:{SUM}{r}'
@@ -260,42 +266,81 @@ def log_sheet(wb, lists, head, items):
     box(ws, 1, 1, 1, n, '이상·조치 기록', f=font(15, True, INK), border=False)
     ws.row_dimensions[1].height = 24
     mo = head['month']
-    box(ws, 2, 1, 2, 4, f'={head["siteName"]}&""', f=font(10, True, NAVY), border=False)
+    box(ws, 2, 1, 2, 2, f'={head["siteName"]}&""', f=font(9, True, NAVY), border=False, al=Alignment(vertical='center', shrink_to_fit=True))
     box(ws, 2, n - 2, 2, n - 2, '점검 월', f=font(8, True, MUTED), bg=TINT, al=X.CENTER)
-    mc = box(ws, 2, n - 1, 2, n, f'=IF({mo}="","",{mo})', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt='yyyy-mm')
+    box(ws, 2, n - 1, 2, n, f'=IF({mo}="","",{mo})', f=font(10, True, NAVY), bg=CALC, al=X.CENTER, fmt='yyyy-mm')
     month_local = f'${L(n - 1)}$2'
     ws.row_dimensions[2].height = 18
-    note = ("일일점검에서 △나 ×가 나온 것을 한 줄씩 적습니다(구분은 '점검 이상'). 고객 요청이나 인수인계를 남길 때도 씁니다. 사고처럼 양식이 따로 있는 일은 그 양식에만 적으면 됩니다. "
-            '판정을 고르면 기한이 저절로 정해집니다(불량 = 다음 날, 주의 = 7일). 조치가 끝나면 완료일을 적습니다.')
-    box(ws, 3, 1, 3, n, note, f=font(8.5, color='363A58'), bg=TINT, border=False, al=Alignment(wrap_text=True, vertical='center', indent=1))
-    ws.row_dimensions[3].height = 36
+    # 아직 안 적은 문제: 몇 건이고 며칠 것부터인지
+    miss = {sh: f"'{MONTH[sh]}'!${DL}${R_MISS}:${DR}${R_MISS}" for sh in SHIFTS}
+    left = '+'.join(f'SUM({m})' for m in miss.values())
+    first = '32-MAX(' + ','.join(f"SUMPRODUCT(MAX(({m}>0)*(32-'{MONTH[sh]}'!${DL}${R_DAY}:${DR}${R_DAY})))" for sh, m in miss.items()) + ')'
+    box(ws, 3, 1, 3, n, f'=IF({left}=0,"앞의 네 칸(날짜 · 무슨 문제였나 · 어떻게 했나 · 고친 날)만 적습니다. 나머지는 저절로 채워집니다.",'
+        f'"아직 안 적은 문제가 "&({left})&"건 있습니다. "&({first})&"일 것부터 적으세요. 날짜와 무슨 문제였는지만 적으면 됩니다. 고치면 어떻게 했는지와 고친 날을 적습니다.")',
+        f=font(10, True, '7A4F00'), bg=X.MUST, border=False, al=Alignment(wrap_text=True, vertical='center', indent=1))
+    ws.row_dimensions[3].height = 26
     hr = LOG_TOP - 1
-    for i, (_, h, _) in enumerate(LOG_COLS, 1):
-        box(ws, hr, i, hr, i, h, f=font(8.5, True, 'FFFFFF'), bg=NAVY, al=X.CENTER)
+    for i, (k, h, _) in enumerate(LOG_COLS, 1):
+        box(ws, hr, i, hr, i, h, f=font(9 if k in LOG_HAND else 8.5, True, 'FFFFFF' if k in LOG_HAND else MUTED), bg=NAVY if k in LOG_HAND else 'D9DCE8', al=X.CENTER)
     ws.row_dimensions[hr].height = 24
     top, bot = LOG_TOP, LOG_TOP + LOG_ROWS - 1
     C = {k: L(log_col(k)) for k, _, _ in LOG_COLS}
+    names = lists.ref([f'{no}. {short}' for no, _, _, _, short in items])
+    HD, HN, HI, HM = (L(n + 1 + i) for i in range(4))          # 숨긴 열: 그날 △·× 개수(낮·밤), 하나뿐이면 그 항목 번호, 고른 항목의 기호
+    grid = {sh: f"'{MONTH[sh]}'!${DL}${R_ITEM}:${DR}${R_LAST}" for sh in SHIFTS}
     for k in range(LOG_ROWS):
         r = top + k
+        x = {key: f'{C[key]}{r}' for key in C}
+        b = x['date']
+        inmonth = f'IF(OR({b}="",{month_local}=""),FALSE,TEXT({b},"yyyymm")=TEXT({month_local},"yyyymm"))'
+        for h, sh in ((HD, '주간'), (HN, '야간')):
+            ws[f'{h}{r}'] = f"=IF({inmonth},INDEX('{MONTH[sh]}'!${DL}${R_BAD}:${DR}${R_BAD},DAY({b})),0)"
+
+        def pick(sh):
+            f = '0'
+            for m in reversed(BAD):
+                f = f'IFERROR(MATCH("{m}",INDEX({grid[sh]},0,DAY({b})),0),{f})'
+            return f
+        night = f'{x["shift"]}="야간"'
+        ws[f'{HI}{r}'] = f'=IF(IF({night},{HN}{r},{HD}{r})<>1,0,IF({night},{pick("야간")},{pick("주간")}))'
+        no = f'VALUE(LEFT({x["item"]},FIND(".",{x["item"]})-1))'
+        ws[f'{HM}{r}'] = f'=IF(OR({x["item"]}="",{HD}{r}+{HN}{r}=0),"",IFERROR(IF({night},INDEX({grid["야간"]},{no},DAY({b})),INDEX({grid["주간"]},{no},DAY({b})))&"",""))'
+        auto = dict(
+            no=k + 1,
+            shift=f'=IF({HD}{r}*{HN}{r}>0,"",IF({HN}{r}>0,"야간",IF({HD}{r}>0,"주간","")))',
+            kind=f'=IF({HD}{r}+{HN}{r}>0,"점검 이상","")',
+            item=f'=IF({HI}{r}=0,"",INDEX({names},{HI}{r}))',
+            judge=f'=IF(OR({HM}{r}="×",{HM}{r}="x"),"불량",IF(OR({HM}{r}="△",{HM}{r}="▲"),"주의",""))',
+            owner=f'=IF({b}="","",{head["writer"]}&"")',
+            due=f'=IF(OR({b}="",AND({x["judge"]}<>"불량",{x["judge"]}<>"주의")),"",{b}+IF({x["judge"]}="불량",1,7))',
+            state=f'=IF(AND({b}="",{x["kind"]}="",{x["text"]}=""),"",IF({x["done"]}<>"","완료",IF({x["due"]}="","",IF(TODAY()>{x["due"]},"기한 지남","진행중"))))')
         for i, (key, _, _) in enumerate(LOG_COLS, 1):
-            auto = key in ('no', 'due', 'state')
-            al = WRAP_TOP9 if key in ('text', 'action', 'item') else X.CENTER
-            cell = box(ws, r, i, r, i, None, f=font(9), lock=auto, al=al, bg=CALC if key in ('due', 'state') else None)
+            hand = key in LOG_HAND
+            cell = box(ws, r, i, r, i, auto.get(key), f=font(9.5 if hand else 9, color=INK if hand else MUTED), lock=key in ('no', 'due', 'state'),
+                       al=WRAP_TOP9 if key in ('text', 'action', 'item') else X.CENTER, bg=None if hand or key == 'no' else CALC)
             if key in ('date', 'due', 'done'):
                 cell.number_format = 'yyyy-mm-dd'
-        ws.cell(r, log_col('no'), k + 1).font = font(8.5, color=MUTED)
-        b, f_, kk, g = (f'{C[x]}{r}' for x in ('date', 'judge', 'kind', 'text'))
-        ws.cell(r, log_col('due'), f'=IF(OR({b}="",AND({f_}<>"불량",{f_}<>"주의")),"",{b}+IF({f_}="불량",1,7))')
-        ws.cell(r, log_col('state'), f'=IF(AND({b}="",{kk}="",{g}=""),"",IF({C["done"]}{r}<>"","완료",'
-                                     f'IF({C["due"]}{r}="","",IF(TODAY()>{C["due"]}{r},"기한 지남","진행중"))))')
+        ws.cell(r, log_col('no')).font = font(8.5, color=MUTED)
         ws.row_dimensions[r].height = 27
+    for h in (HD, HN, HI, HM):
+        ws.column_dimensions[h].hidden = True
+    ws.print_area = f'A1:{L(n)}{bot}'
+    # 적을 차례인 칸은 노랗게
+    b0, t0 = f'${C["date"]}{top}', f'${C["text"]}{top}'
+    must = lambda key, f: ws.conditional_formatting.add(f'{C[key]}{top}:{C[key]}{bot}', FormulaRule(formula=[f], fill=fill(X.MUST)))
+    must('date', f'AND({b0}="",OR({t0}<>"",AND(LEFT($A$3,2)="아직",COUNT(${C["date"]}${top}:{b0})=ROW()-{top})))')
+    must('text', f'AND({t0}="",{b0}<>"")')
+    must('item', f'AND(${C["item"]}{top}="",{t0}<>"",${HD}{top}+${HN}{top}>0)')
+    must('shift', f'AND(${C["shift"]}{top}="",${HD}{top}*${HN}{top}>0)')
+    must('kind', f'AND(${C["kind"]}{top}="",{t0}<>"",{b0}<>"")')
+    must('done', f'AND(${C["done"]}{top}="",${C["action"]}{top}<>"")')
     col = lambda key: f'{C[key]}{top}:{C[key]}{bot}'
     X.date_validation(ws, col('date'))
     X.date_validation(ws, col('done'))
     lists.apply(ws, col('shift'), SHIFTS)
-    lists.apply(ws, col('kind'), [k for k, _ in KINDS], "점검표에서 나온 △·× 는 '점검 이상'. 그 밖은 내용에 맞게 고릅니다.")
-    lists.apply(ws, col('item'), [f'{no}. {short}' for no, _, _, _, short in items], '일일점검표의 번호입니다. 점검 이상이 아니면 비워 둡니다.')
-    lists.apply(ws, col('judge'), ['주의', '불량'], '불량 = 다음 날까지, 주의 = 7일 안에 조치. 기록만 하는 줄은 비워 둡니다.')
+    lists.apply(ws, col('kind'), [k for k, _ in KINDS], "일일점검에서 나온 것은 저절로 채워집니다. 고객 요청·인수인계 같은 것을 적을 때만 고릅니다.")
+    lists.apply(ws, col('item'), [f'{no}. {short}' for no, _, _, _, short in items], '그날 문제가 하나면 저절로 채워집니다. 둘이 넘으면 어느 것인지 고릅니다.')
+    lists.apply(ws, col('judge'), ['주의', '불량'], '저절로 채워집니다. 불량 = 다음 날까지, 주의 = 7일 안에 고칩니다.')
     X.judge_colors(ws, col('judge'))
     st = col('state')
     s0 = f'{C["state"]}{top}'
@@ -306,9 +351,9 @@ def log_sheet(wb, lists, head, items):
     ws.conditional_formatting.add(col('date'), FormulaRule(
         formula=[f'AND(ISNUMBER({d0}),ISNUMBER({month_local}),TEXT({d0},"yyyymm")<>TEXT({month_local},"yyyymm"))'],
         fill=fill('FDE3E1'), font=Font(name=X.FONT, color='C8281D', bold=True)))
-    ws.cell(hr, log_col('date')).comment = tip('그 달 날짜만 적습니다(예: 2026-11-05). 다른 달 날짜면 빨갛게 표시됩니다.')
-    ws.cell(hr, log_col('due')).comment = tip('판정이 불량이면 일자 + 1일, 주의면 + 7일. 자동 계산.')
-    ws.cell(hr, log_col('state')).comment = tip('완료일이 있으면 완료, 기한이 지났으면 기한 지남, 아니면 진행중. 자동 계산.')
+    ws.cell(hr, log_col('date')).comment = tip('점검에서 △나 ×를 고른 날짜(예: 2026-11-05). 다른 달 날짜면 빨갛게 표시됩니다.')
+    ws.cell(hr, log_col('due')).comment = tip('불량은 다음 날, 주의는 7일 뒤까지입니다. 저절로 채워집니다.')
+    ws.cell(hr, log_col('state')).comment = tip('고친 날을 적으면 완료로 바뀝니다.')
     ws.freeze_panes = f'C{top}'
     return ws, C, top, bot
 

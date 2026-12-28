@@ -48,6 +48,7 @@ FONT = '맑은 고딕'
 NAVY, INK, RED = '223189', '14183C', 'E03024'
 TINT, LINE, MUTED = 'F3F4F8', 'C9CCD9', '5B6078'
 CALC = 'EDEFF6'
+MUST, SKIP = 'FFF2AE', 'E4E6EE'       # 꼭 적을 칸(적으면 흰색이 된다) / 지금은 안 적어도 되는 칸
 
 
 def font(size=10, bold=False, color=INK, italic=False):
@@ -67,6 +68,7 @@ CENTER = Alignment(horizontal='center', vertical='center', wrap_text=True)
 
 GRID = 12            # 입력 시트 격자 칸 수
 COLW = 7.6           # 격자 한 칸 너비
+EFF = 20             # 점검표의 실제 판정을 모아 두는 숨긴 열(T)
 CHAR_W = 1.9         # 한글 한 글자가 차지하는 대략 너비(열 너비 단위, 10pt)
 
 
@@ -316,6 +318,10 @@ class Sheet:
         ws.oddFooter.right.size = 8
         self.fields = {}       # id → (ref, type)
         self.ranges = {}       # 섹션/열 id → 범위 문자열
+        self.easy = False      # 노란 칸(꼭 적을 칸)·회색 칸(안 적어도 되는 칸) 표시를 쓸지 — 사업장용 한 파일만
+        self.stage, self.hq = 0, False      # 지금 그리는 단계 번호, 본사가 적는 단계인지
+        self.need = []         # (단계, 아직 안 적었으면 1 이 되는 식)
+        self.yellow = []       # (단계, 범위, 식) — 앞 단계를 다 적어야 다음 단계가 노래지도록 나중에 칠한다
         self.landscape = landscape
         self.last_break = 0    # 마지막으로 직접 넣은 쪽 나눔 행(그 다음 행부터 새 쪽)
 
@@ -490,6 +496,8 @@ class Sheet:
                 if tip:
                     vc.comment = Comment('\n'.join(tip)[:900], 'HDS')
                 self._input_rules(self.r + 1, c1, fl)
+                if self.easy:
+                    self._must(self.r + 1, c1, c2, fl)
                 if fl['type'] == 'textarea':
                     val_h = max(val_h, 46 if w >= 3 else 58)
                 if fl['type'] == 'computed':
@@ -501,6 +509,38 @@ class Sheet:
             ws.row_dimensions[self.r + 1].height = val_h
             self.r += 2
         return computed
+
+    def _met(self, cond):
+        """조건 {field, in|notIn|lte|value} → 엑셀 식(시트 이름 없이). 못 만들면 None."""
+        x = self.fields.get(cond.get('field'))
+        if not x:
+            return None
+        a = x[0].split('!')[1]
+        if 'lte' in cond:
+            return f'AND(ISNUMBER({a}),{a}<={cond["lte"]})'
+        v = cond.get('in') or cond.get('notIn') or cond.get('value')
+        vals = [{True: '예', False: '아니오'}.get(i, i) if isinstance(i, bool) else i for i in (v if isinstance(v, list) else [v])]
+        if x[1] == 'multi':
+            one = [f'ISNUMBER(SEARCH("{re.sub(r"([~*?])", r"~\\1", str(i))}",{a}))' for i in vals]
+        else:
+            one = [f'{a}="{i}"' for i in vals]
+        some = f'OR({",".join(one)})' if len(one) > 1 else one[0]
+        return f'AND({a}<>"",NOT({some}))' if cond.get('notIn') else some
+
+    def _must(self, r, c1, c2, fl):
+        """꼭 적을 칸은 비어 있는 동안 노랗게, 지금은 해당 없는 칸은 회색으로."""
+        if fl['type'] in ('computed', 'photo'):
+            return
+        a, rng = f'${L(c1)}${r}', f'{L(c1)}{r}:{L(c2)}{r}'
+        show = self._met(fl['showIf']) if fl.get('showIf') else None
+        when = ['TRUE'] if fl.get('required') else [m for m in (self._met(v) for v in fl.get('validate') or [] if isinstance(v, dict) and v.get('rule') == 'requiredIf') if m]
+        add = lambda f, bg: self.ws.conditional_formatting.add(rng, FormulaRule(formula=[f], fill=fill(bg), stopIfTrue=True))
+        if show:
+            add(f'AND({a}="",NOT({show}))', SKIP)
+        if when and not self.hq:
+            f = f'AND({",".join([f"{a}=" + chr(34) * 2] + ([show] if show else []) + ([] if when == ["TRUE"] else [when[0] if len(when) == 1 else "OR(" + ",".join(when) + ")"]))})'
+            self.yellow.append((self.stage, rng, f))
+            self.need.append((self.stage, f'IF({f},1,0)'))
 
     def fields_label(self, fid):
         x = self.fields.get(fid)
@@ -552,11 +592,30 @@ class Sheet:
             c += w
         ws.row_dimensions[self.r].height = 20
         self.r += 1
+        allok = None
+        if self.easy and sec.get('defaultAll'):           # 앱의 '모두 양호' 단추 자리
+            box(ws, self.r, 1, self.r, 9, "아래를 다 확인했고 문제가 없으면 오른쪽에 ○ 하나. 문제가 있거나 우리 사업장에 없는 것만 따로 고릅니다.", f=font(9.5, True, '1E6B3A'), bg='E3F1E7', al=WRAP)
+            box(ws, self.r, 10, self.r, n, None, f=font(13, True, '1E6B3A'), lock=False, al=CENTER)
+            allok = f'$J${self.r}'
+            self.lists.apply(ws, f'J{self.r}', ['○'], '다 확인했고 문제가 없을 때만').showErrorMessage = False
+            ws.row_dimensions[self.r].height = 30
+            self.r += 1
         top = self.r
-        group = None
+        group, has, rows = None, None, []
         for it in sec['items']:
             g = it.get('group')
-            if g and g != group:
+            if g and g != group and self.easy and g in (sec.get('jobs') or ()):     # 우리 사업장에 없는 업무는 묶음째 뺀다
+                self.keep(85)
+                box(ws, self.r, 1, self.r, 2, g, f=font(9, True, NAVY), bg=TINT, al=Alignment(vertical='center', indent=1))
+                box(ws, self.r, 3, self.r, 10, f"우리 사업장에 {g} 업무가 없으면 오른쪽에서 '없음'을 고릅니다 →", f=font(8.5, color=MUTED), bg=TINT, al=Alignment(horizontal='right', vertical='center'))
+                box(ws, self.r, 11, self.r, n, None, f=font(9.5, True), lock=False, al=CENTER)
+                has = f'$K${self.r}'
+                self.lists.apply(ws, f'K{self.r}', ['없음'])
+                ws.row_dimensions[self.r].height = 20
+                self.r += 1
+                group = g
+            elif g and g != group:
+                has = None
                 self.keep(85)
                 box(ws, self.r, 1, self.r, n, g, f=font(9, True, NAVY), bg=TINT, al=Alignment(vertical='center', indent=1))
                 ws.row_dimensions[self.r].height = 17
@@ -572,9 +631,19 @@ class Sheet:
             box(ws, self.r, spans[4][0], self.r, spans[4][1], None, f=font(9), lock=False)
             dc = box(ws, self.r, spans[5][0], self.r, spans[5][1], None, f=font(9), lock=False, al=CENTER, fmt='mm-dd')
             ws.row_dimensions[self.r].height = row_h(est_lines(text, self.width_units(*spans[1]) - 1, 9.5), 9.5, 20)
+            jv, nv = ref_value(addr(ws, self.r, spans[2][0])), ref_value(addr(ws, self.r, spans[3][0]))
+            if self.easy:                                   # 실제 판정 = 고른 것, 비었으면 '모두 ○'나 '없음'에서
+                j = addr(ws, self.r, spans[2][0], sheet=False)
+                rest = f'IF({allok}<>"","{scale[0]}","")' if allok else f'IF({has}="없음","해당없음","")' if has else '""'
+                ws.cell(self.r, EFF, f'=IF({j}<>"",{j},{rest})')
+                jv = ref_value(addr(ws, self.r, EFF))
+                if has:
+                    nr = addr(ws, self.r, spans[3][0])
+                    nv = f"=IF({nr}<>\"\",{nr},IF('{ws.title}'!{has}=\"없음\",\"그 업무 없음\",\"\"))"
+                rows.append((self.r, has))
             if collect is not None:
-                collect.add('점검', it.get('code'), text[:120], judge=ref_value(addr(ws, self.r, spans[2][0])),
-                            note=ref_value(addr(ws, self.r, spans[3][0])), action=ref_value(addr(ws, self.r, spans[4][0])),
+                collect.add('점검', it.get('code'), text[:120], judge=jv,
+                            note=nv, action=ref_value(addr(ws, self.r, spans[4][0])),
                             done=ref_value(addr(ws, self.r, spans[5][0]), 'date'))
             self.r += 1
         bot = self.r - 1
@@ -583,12 +652,25 @@ class Sheet:
         date_validation(ws, f'{L(spans[5][0])}{top}:{L(spans[5][0])}{bot}')
         judge_colors(ws, jr)
         self.ranges[sec['id']] = f"'{ws.title}'!${L(spans[2][0])}${top}:${L(spans[2][0])}${bot}"
+        if self.easy:
+            self.ranges[sec['id']] = f"'{ws.title}'!${L(EFF)}${top}:${L(EFF)}${bot}"
+            ws.column_dimensions[L(EFF)].hidden = True
+            for r, h in rows:
+                if h:
+                    ws.conditional_formatting.add(f'{L(spans[2][0])}{r}:{L(n)}{r}', FormulaRule(formula=[f'AND({L(spans[2][0])}{r}="",{h}="없음")'], fill=fill(SKIP)))
+                if not self.hq and not allok:
+                    self.yellow.append((self.stage, f'{L(spans[2][0])}{r}', f'${L(EFF)}${r}=""'))
+            if not self.hq:
+                if allok:
+                    self.yellow.append((self.stage, f'J{top - 1}:{L(n)}{top - 1}', f'AND({allok}="",COUNTIF(${L(EFF)}${top}:${L(EFF)}${bot},"?*")<{len(rows)})'))
+                left = f'({len(rows)}-COUNTIF(${L(EFF)}${top}:${L(EFF)}${bot},"?*"))'
+                self.need.append((self.stage, f'IF({left}={len(rows)},1,{left})' if allok else left))
         # 요약 줄
         rng = self.ranges[sec['id']]
         good, warn, bad, na = (scale + ['', '', '', ''])[:4]
-        summary = [('판정', f'=COUNTA({rng})&" / {len(sec["items"])}항목"'),
+        summary = [('판정', f'=COUNTIF({rng},"?*")&" / {len(sec["items"])}항목"'),
                    (good, f'=COUNTIF({rng},"{good}")'), (warn, f'=COUNTIF({rng},"{warn}")'), (bad, f'=COUNTIF({rng},"{bad}")'),
-                   (f'양호율(%)', f'=IF(COUNTA({rng})-COUNTIF({rng},"{na}")=0,"",ROUND(COUNTIF({rng},"{good}")/(COUNTA({rng})-COUNTIF({rng},"{na}"))*100,1))')]
+                   (f'양호율(%)', f'=IF(COUNTIF({rng},"?*")-COUNTIF({rng},"{na}")=0,"",ROUND(COUNTIF({rng},"{good}")/(COUNTIF({rng},"?*")-COUNTIF({rng},"{na}"))*100,1))')]
         c = 1
         for i, (t, fml) in enumerate(summary):
             w = 4 if i == 0 else 2
@@ -773,7 +855,7 @@ def calc_formula(fl, ref_of, sheet=None):
             return None
         good = '+'.join(f'COUNTIF({g},"{v}")' for v in a.get('good', ['양호']))
         ex = '+'.join(f'COUNTIF({g},"{v}")' for v in a.get('exclude', ['해당없음']))
-        return f'=IF(COUNTA({g})-({ex})=0,"",ROUND(({good})/(COUNTA({g})-({ex}))*100,1))'
+        return f'=IF(COUNTIF({g},"?*")-({ex})=0,"",ROUND(({good})/(COUNTIF({g},"?*")-({ex}))*100,1))'
     if c == 'countRows':
         t = sheet.ranges.get(a.get('table')) if sheet else None
         if not isinstance(t, tuple):

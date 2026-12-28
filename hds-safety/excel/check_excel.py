@@ -45,6 +45,9 @@ def check(p):
             for a, lim in (('prompt', 255), ('promptTitle', 32), ('error', 255), ('errorTitle', 32), ('formula1', 255), ('formula2', 255)):
                 if len(getattr(dv, a) or '') > lim:
                     bad.append(f'{t}: 입력 규칙 {a} {len(getattr(dv, a))}자 {dv.sqref}')
+        for rg in ws.conditional_formatting:                  # 조건부 서식이 다른 시트를 보면 엑셀 버전에 따라 파일을 고치려 든다
+            for rule in rg.rules:
+                bad += [f'{t}: 조건부 서식이 다른 시트를 봄 {rg.sqref}' for f in rule.formula or [] if '!' in str(f)]
         for row in ws.iter_rows():
             for c in row:
                 v = c.value
