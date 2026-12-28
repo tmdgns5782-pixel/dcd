@@ -19,6 +19,7 @@ const imgSize = (p) => { const b = fs.readFileSync(p); return { w: b.readUInt32B
 // ---------- 장면: scenes.json (화면·자막 cap·해설 say)
 const VIDEO = JSON.parse(fs.readFileSync(path.join(V, 'scenes.json'), 'utf8'))[which];
 
+const LETTER = fs.existsSync(path.join(V, 'letter.txt')) ? fs.readFileSync(path.join(V, 'letter.txt'), 'utf8') : '';
 // ---------- 화면 구성
 const VIEW = { x: 80, y: 118, w: 1760, h: 690 };
 function shotHtml(s) {
@@ -103,11 +104,13 @@ function cardHtml(s) {
     case 'daysend':
       return `<div class="mail"><div class="mail-hd">받는 사람: 본사 안전경영지원실</div><div class="mail-sub">제목: 강남 오피스타워 11월 5일 일일점검</div><div class="att">${XL}일일점검.xlsx</div></div>`;
     case 'copy':
-      return `<div class="copy"><div class="paper"><span class="xl">X</span><b>빈 파일</b><small>그대로 둡니다</small></div><div class="arr">→</div>${['11월', '12월', '1월'].map((m) => `<div class="paper on"><span class="xl">X</span><b>${m}</b><small>복사해서 씁니다</small></div>`).join('')}</div>`;
+      return `<div class="copy"><div class="paper"><span class="xl">X</span><b>빈 파일</b><small>원본 보관</small></div><div class="arr">→</div>${['11월', '12월', '1월'].map((m) => `<div class="paper on"><span class="xl">X</span><b>${m}</b><small>복사하여 작성</small></div>`).join('')}</div>`;
     case 'folder':
       return `<div class="win"><div class="win-hd">📁 안전장부 받은 파일</div>${flist(FILES)}</div>`;
     case 'openhtml':
       return `<div class="desk"><div class="ico"><span class="fold">📁</span><b>안전장부 받은 파일</b></div><div class="ico pick"><span class="web">e</span><b>본사용_대시보드</b>${CUR}</div></div>`;
+    case 'msg':
+      return `<div class="mail"><div class="mail-hd">잠실 물류센터 담당자</div><div style="margin-top:26px;background:#fff4c2;border-radius:18px;padding:30px 36px;font-size:32px;line-height:1.55;white-space:pre-wrap">${LETTER}</div></div>`;
     case 'allow':
       return `<div class="win dlg"><div class="dlg-bd"><b>파일을 보도록 허용할까요?</b><p style="margin:18px 0 0;color:#5b6078">'안전장부 받은 파일' 폴더에 있는 파일을 봅니다.</p><div class="btns"><span class="b">허용 안함</span><span class="b pri" style="outline:6px solid #e03024;outline-offset:5px">허용</span></div></div></div>`;
   }

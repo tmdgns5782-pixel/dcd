@@ -36,36 +36,35 @@ FILE_NAME = '사업장용_안전장부.xlsx'
 MENU = '메뉴'
 F8.NLINES = 40                      # 한 달치 대장 줄 수(지급·반납, 장비 점검)
 
-# 메뉴 순서: (띠 제목, 색, [(코드, 탭 이름, 누를 말, 양식 이름, 덧붙일 말, 이번 달 표시 규칙)])
-# 누를 말은 양식 이름이 아니라 '무슨 일이 있었나'로 적는다 — 처음 보는 사람은 양식 이름을 모른다.
+# 메뉴 순서: (띠 제목, 색, [(코드, 탭 이름, 업무 이름, 작성 시기, 덧붙일 말, 이번 달 표시 규칙)])
 # 규칙: must = 매달 꼭 / season = 4~9월만 / q = 분기 마지막 달 / h = 반기 마지막 달 / '' = 있을 때만
 GROUPS = [
-    ('매달 꼭 합니다', NAVY, [
-        ('F07', F7.MONTH['주간'], '일일점검', '매일', '문제가 없으면 ○ 하나', 'must'),
-        ('F09', '월간보고', '월간보고', '한 달이 끝나면 한 번', '', 'must'),
+    ('매월 필수 작성', NAVY, [
+        ('F07', F7.MONTH['주간'], '일일 안전점검', '매일', '이상 없을 시 ○ 1개 입력', 'must'),
+        ('F09', '월간보고', '월간 안전보건현황 보고', '매월 말', '', 'must'),
     ]),
-    ('이런 일이 있으면 그 줄을 누릅니다 (없으면 넘어갑니다)', RED, [
-        ('F04', '재해사고', '사람이 다쳤다 · 사고가 났다', '재해·사고 보고서', '전화가 먼저입니다', ''),
-        ('F10', '작업중지', '위험해서 작업을 멈췄다', '작업중지권 행사 보고서', '', ''),
-        ('F02', '소통센터', '다칠 뻔했다 · 위험한 곳이 있다 · 건의가 있다', '열린안전소통센터 보고서', '', ''),
-        ('F05', '수칙위반', '안전수칙을 어긴 일이 있다', '안전수칙 위반 보고서', '', ''),
-        ('F07L', '이상·조치 기록', '점검에서 △나 ×가 나왔다', '이상·조치 기록', '', ''),
-        ('F07N', F7.MONTH['야간'], '밤 근무도 점검한다', '일일점검 (밤)', '', ''),
-        ('N3', '작업허가', '높은 곳·전기·불·무거운 것·밀폐공간 작업을 한다', '사전작업 허가서', '작업하기 전에', ''),
-        ('F08A', '보호구 지급대장', '보호구·장비를 나눠 줬다 · 돌려받았다', '보호구·장비 지급·반납', '', ''),
-        ('F08C', '장비점검 기록', '장비가 고장 났다 · 고쳤다 · 바꿨다', '장비 점검·이상 기록', '', ''),
-        ('PHOTO', '사진', '붙일 사진이 있다', '사진 붙이는 곳', '', ''),
+    ('발생 시 작성', RED, [
+        ('F04', '재해사고', '재해·사고 보고', '재해·사고 발생 시', '유선 보고 우선', ''),
+        ('F10', '작업중지', '작업중지권 행사 보고', '위험으로 작업을 중지한 경우', '', ''),
+        ('F02', '소통센터', '아차사고·위험요인·개선제안 보고', '발견·접수 시', '', ''),
+        ('F05', '수칙위반', '안전수칙 위반 보고', '위반 확인 시', '', ''),
+        ('F07L', '이상·조치 기록', '점검 이상·조치 기록', '일일점검 결과 △·× 발생 시', '', ''),
+        ('F07N', F7.MONTH['야간'], '일일 안전점검 (야간)', '야간 근무 운영 시', '', ''),
+        ('N3', '작업허가', '위험작업 사전허가', '고소·전기·화기·중량물·밀폐 작업 전', '', ''),
+        ('F08A', '보호구 지급대장', '보호구·장비 지급·반납 대장', '지급·반납 시', '', ''),
+        ('F08C', '장비점검 기록', '장비 점검·이상 기록', '고장·수리·교체 시', '', ''),
+        ('PHOTO', '사진', '증빙 사진 첨부', '사진 증빙 필요 시', '', ''),
     ]),
-    ('정해진 때에만 합니다', '1E6B3A', [
-        ('F06', '폭염점검', '더위 대비 점검', '4~9월, 매달 한 번', '', 'season'),
-        ('F08B', '보호구실사', '보호구·장비 개수 세기', '3·6·9·12월', '', 'q'),
+    ('정기 작성 (해당 월)', '1E6B3A', [
+        ('F06', '폭염점검', '폭염 대비 점검', '4~9월, 월 1회', '', 'season'),
+        ('F08B', '보호구실사', '보호구·장비 보유 실사', '3·6·9·12월', '', 'q'),
         ('N4', '분기점검', '분기 사업장 점검', '3·6·9·12월', '', 'q'),
-        ('N1', '안전교육', '안전교육을 했다', '반년에 한 번 이상', '', 'h'),
-        ('N2', '비상훈련', '비상대응훈련을 했다', '반년에 한 번 이상', '', 'h'),
-        ('F10B', '중지권점검', '작업중지권을 아는지 점검', '6·12월', '', 'h'),
-        ('F03', '평가요청', '위험성평가를 해 달라고 요청', '새 사업장·새 작업·사고 뒤', '', ''),
-        ('F01', '위험성평가', '위험성평가를 했다', '1년에 한 번', '', ''),
-        ('F01B', '참여회의', '위험성평가 회의를 했다', '평가할 때', '', ''),
+        ('N1', '안전교육', '안전보건교육 실시 보고', '반기 1회 이상', '', 'h'),
+        ('N2', '비상훈련', '비상대응훈련 실시 보고', '반기 1회 이상', '', 'h'),
+        ('F10B', '중지권점검', '작업중지권 운영 점검', '6·12월', '', 'h'),
+        ('F03', '평가요청', '위험성평가 실시 요청', '신규 사업장·신규 작업·사고 후', '', ''),
+        ('F01', '위험성평가', '위험성평가서', '연 1회', '', ''),
+        ('F01B', '참여회의', '위험성평가 참여회의록', '위험성평가 실시 시', '', ''),
     ]),
 ]
 # 월간보고(F09) 저절로 세는 칸: 이 파일의 다른 탭을 세어 채운다. U = 그 탭을 썼는지, V = 그 탭의 칸 값
@@ -229,7 +228,7 @@ def form_header(sheet, form, ncol=12):
     ws.row_dimensions[3].height = 15
     back_link(ws)                                     # 오른쪽 3~12칸은 draw_form 이 '노란 칸 몇 개 남음'으로 채운다
     follow = DATE_FROM.get(code)
-    lab = '날짜 (아래 칸을 따라감)' if follow else {
+    lab = '날짜 (자동)' if follow else {
         'monthly': '보고 월', 'season': '점검일 *', 'quarterly': '점검일 *', 'half': '점검일 *'}.get(kind, '작성일 *')
     if code == 'F08B':
         lab = '실사일 *'
@@ -246,14 +245,14 @@ def form_header(sheet, form, ncol=12):
         X.date_validation(ws, 'G6')
         ws.conditional_formatting.add('G6:I6', FormulaRule(formula=['$G$6=""'], fill=fill(X.MUST)))
         sheet.need.append((1, 'IF($G$6="",1,0)'))
-        dc.comment = Comment('2026-11-02 처럼 적습니다. 이 날짜를 적어야 본사 현황에 올라갑니다.', 'HDS')
+        dc.comment = Comment('입력 예: 2026-11-02. 미기재 시 본사 현황에 집계되지 않음.', 'HDS')
     wc = box(ws, 6, 10, 6, ncol, ref_or_blank(M['writer']), f=font(10.5, True), lock=False)
-    wc.comment = Comment('메뉴의 작성자가 들어옵니다. 다른 사람이 썼으면 그 이름으로 고쳐 적습니다.', 'HDS')
+    wc.comment = Comment('메뉴의 작성자가 자동 입력됨. 실제 작성자가 다를 경우 수정.', 'HDS')
     ws.row_dimensions[5].height, ws.row_dimensions[6].height = 16, 24
     r = 7
     due = (form.get('frequency') or {}).get('due')
     if due:
-        box(ws, r, 1, r, ncol, '언제 쓰나  ' + due, f=font(8.5, color=MUTED), border=False)
+        box(ws, r, 1, r, ncol, '작성 시기  ' + due, f=font(8.5, color=MUTED), border=False)
         ws.row_dimensions[r].height = X.row_h(X.est_lines(due, sheet.width_units(1, ncol) - 8, 8.5), 8.5, 14)
         r += 1
     sheet.r = r + 1
@@ -291,7 +290,7 @@ def draw_form(wb, lists, code):
             who = str(st[1].get('who') or '')
             sheet.stage, sheet.hq = cur, who.startswith('본사')
             stages[cur] = sheet.hq
-            sheet.stage_band(f"{st[0]}단계 · {st[1]['label']}" + ('   (본사가 적습니다. 비워 두세요)' if sheet.hq else f'   ({who})' if who else ''))
+            sheet.stage_band(f"{st[0]}단계 · {st[1]['label']}" + ('   (본사 작성란)' if sheet.hq else f'   ({who})' if who else ''))
         t = sec['type']
         if t == 'notice':
             sheet.note(sec.get('text', ''), sec.get('tone'))
@@ -313,7 +312,7 @@ def draw_form(wb, lists, code):
             if len(sec['columns']) > 12:
                 wide.append((sec, rows))
                 name = sec['title'][:31]
-                sheet.note(f"→ 여기를 누르면 '{name}' 표로 갑니다. 그 표에 적습니다.")
+                sheet.note(f"→ '{name}' 표에 작성 (클릭 시 이동)")
                 link(ws.cell(sheet.r - 1, 1), name)
             else:
                 if sec.get('hint'):
@@ -349,7 +348,7 @@ def draw_form(wb, lists, code):
             f = f'IF(ISNUMBER({ref}),INT({ref}),{f})'
         ws['G6'] = '=' + f
     end = sheet.r
-    box(ws, end, 1, end, 12, '다 적었으면 여기를 눌러 메뉴로 돌아갑니다', f=Font(name=X.FONT, size=11, bold=True, color=NAVY, underline='single'), bg=TINT, border=False, al=X.CENTER)
+    box(ws, end, 1, end, 12, '작성 완료 후 메뉴로 이동', f=Font(name=X.FONT, size=11, bold=True, color=NAVY, underline='single'), bg=TINT, border=False, al=X.CENTER)
     link(ws.cell(end, 1), MENU)
     ws.row_dimensions[end].height = 28
     ws.print_area = f'A1:L{end}'
@@ -389,17 +388,17 @@ def how_many(ws, code, sheet, stages, r0):
         ws.conditional_formatting.add(rng, FormulaRule(formula=[f'AND({f},{gate})' if gate else f], fill=fill(X.MUST)))
     LEFT[code] = f"'{ws.title}'!{at[ks[0]]}"
     many = len(stages) > 1
-    f = '"노란 칸을 모두 적었습니다"'
+    f = '"필수 입력 완료"'
     for i, k in reversed(list(enumerate(ks))):
         a = at[k]
         if not many:
-            f = f'IF({a}>0,"노란 칸만 적으면 됩니다 ("&{a}&"개 남음). 회색 칸은 안 적습니다.",{f})'
+            f = f'IF({a}>0,"필수 입력(노란색) 잔여 "&{a}&"칸   ·   회색 칸은 입력 불필요",{f})'
         elif i == 0:
-            f = f'IF({a}>0,"먼저 {k}단계 노란 칸만 적습니다 ("&{a}&"개 남음). 회색 칸은 안 적습니다.",{f})'
+            f = f'IF({a}>0,"{k}단계 필수 입력(노란색) 잔여 "&{a}&"칸   ·   회색 칸은 입력 불필요",{f})'
         else:
-            f = f'IF({a}>0,"{ks[i - 1]}단계는 다 적었습니다. 지금 보내도 됩니다. 다음은 {k}단계 ("&{a}&"개 남음)",{f})'
+            f = f'IF({a}>0,"{ks[i - 1]}단계 작성 완료 (제출 가능)   ·   {k}단계 필수 입력 잔여 "&{a}&"칸",{f})'
     box(ws, 4, 3, 4, 12, '=' + f, f=font(10, True, '7A4F00'), bg=X.MUST, border=False, al=Alignment(horizontal='center', vertical='center', shrink_to_fit=True))
-    ws.conditional_formatting.add('C4:L4', FormulaRule(formula=['LEFT($C$4,6)="노란 칸을 "'], fill=fill('E3F1E7'), font=Font(name=X.FONT, color='1E6B3A', bold=True)))
+    ws.conditional_formatting.add('C4:L4', FormulaRule(formula=['$C$4="필수 입력 완료"'], fill=fill('E3F1E7'), font=Font(name=X.FONT, color='1E6B3A', bold=True)))
     ws.row_dimensions[4].height = 22
 
 
@@ -426,7 +425,7 @@ def fill_auto(used, night):
         for c in range(cell.column, next(m.max_col for m in sheet.ws.merged_cells.ranges if cell.coordinate in m) + 1):
             sheet.ws.cell(cell.row, c).fill = fill(CALC)
         cell.font = font(10, True, NAVY)
-        cell.comment = Comment((hint + '\n저절로 세는 칸입니다. 다르면 고쳐 적습니다.').strip(), 'HDS')
+        cell.comment = Comment((hint + '\n자동 집계 항목. 실제와 다를 경우 수정.').strip(), 'HDS')
 
 
 # ---------------------------------------------------------------- F07 일일점검(종이·월 기록·이상 조치)
@@ -447,9 +446,9 @@ def f07_tabs(wb, lists, cws, r0):
     for ws in months:
         go_link(ws, 2, 1, 2, '← 메뉴로', MENU)
         miss = f'${F7.SUM}${F7.R_MISS}'
-        go_link(ws, 2, 3, 15, f'=IF({miss}>0,"▶ 무슨 문제였는지 적으러 가기 ("&{miss}&"건)","이상·조치 기록 보기 →")', F7.LOG_SHEET)
+        go_link(ws, 2, 3, 15, f'=IF({miss}>0,"▶ 이상 내용 기재 ("&{miss}&"건)","이상·조치 기록 조회 →")', F7.LOG_SHEET)
         ws.conditional_formatting.add('C2:O2', FormulaRule(formula=[f'{miss}>0'], fill=fill('E03024'), font=Font(name=X.FONT, color='FFFFFF', bold=True)))
-        box(ws, 2, 17, 2, 33, '뽑아서 들고 다니며 적은 뒤 옮겨 적어도 됩니다 (Ctrl+P)', f=font(9, color=MUTED), border=False)
+        box(ws, 2, 17, 2, 33, '현장 점검 시 출력하여 사용 가능 (Ctrl+P)', f=font(9, color=MUTED), border=False)
         lock(ws, F7.R_WHO, F7.D1 + F7.DAYS)
     log = F7.log_sheet(wb, lists, head, items)
     lws = log[0]
@@ -469,10 +468,10 @@ def f07_tabs(wb, lists, cws, r0):
     F07_ROWS[:] = [(r0 + 2, last)]
     whole = f'DAY(EOMONTH({M["month"]},0))'
     miss = '+'.join(f"'{F7.MONTH[sh]}'!${F7.SUM}${F7.R_MISS}" for sh in F7.SHIFTS)
-    mark = {'F07L': (f'({miss})+{cnt(lg)}>0', f'IF({miss}>0,({miss})&"건 적기","작성함")')}
+    mark = {'F07L': (f'({miss})+{cnt(lg)}>0', f'IF({miss}>0,({miss})&"건 미기재","작성 완료")')}
     for code, sh in (('F07', '주간'), ('F07N', '야간')):
         days = f"VALUE(SUBSTITUTE('{F7.MONTH[sh]}'!${F7.SUM}${F7.R_ALL},\"일\",\"\"))"
-        mark[code] = (f'AND({M["month"]}<>"",{days}>0)', f'IF({days}>={whole},"작성함",{whole}&"일 중 "&{days}&"일")', days)
+        mark[code] = (f'AND({M["month"]}<>"",{days}>0)', f'IF({days}>={whole},"작성 완료",{whole}&"일 중 "&{days}&"일")', days)
     return u, mark, last
 
 
@@ -501,13 +500,13 @@ def f08_ledgers(wb, lists, cws, r0):
               dict(id='checkKind', label='점검 구분', type='select', w=14, required=True, code='checkKind', options=fld(basic_c, 'checkKind')['options']),
               dict(id='checkPlace', label='점검 장소', type='text', w=12, code='checkPlace')]
     cols_c += cols_of(checks, wc, 'sec_checks', {'name', 'result'})
-    cols_c.append(dict(id='doneDate', label='조치 완료일', type='date', w=12, code='sec_checks.doneDate', hint='수리·교체가 끝난 날. 비어 있으면 미조치로 셉니다.'))
+    cols_c.append(dict(id='doneDate', label='조치 완료일', type='date', w=12, code='sec_checks.doneDate', hint='수리·교체 완료일. 미기재 시 미조치로 집계.'))
 
     used = {}
     last = r0
     for code, form, cols, note in (
-            ('F08A', fa, cols_a, '보호구·장비를 주거나 돌려받을 때마다 한 줄. 이번 달 것만 적습니다.'),
-            ('F08C', fc, cols_c, "이상 발견·수리·교체·폐기 때마다 한 줄. '이상'·'교체 필요'는 본사 조치현황에 올라갑니다. 끝나면 조치 완료일을 적습니다.")):
+            ('F08A', fa, cols_a, '지급·반납 건별 1행 작성. 당월 발생분만 기재.'),
+            ('F08C', fc, cols_c, "이상 발견·수리·교체·폐기 건별 1행 작성. '이상'·'교체 필요'는 본사 조치 현황에 반영되며, 조치 완료 시 완료일 기재.")):
         ws, top, bot, cmap = F8.ledger_sheet(wb, lists, TAB[code], form['title'], code, cols, H, form['approvals'], TAB_COLOR[code])
         n = len(cols) + 1
         ws['A1'].value = form['title']
@@ -568,30 +567,30 @@ def menu(ws, lists, used, mark):
     big = dict(f=font(13, True), lock=False, al=X.CENTER)
     box(ws, 1, 1, 1, 8, 'HDS 안전장부', f=font(22, True, INK), border=False, al=Alignment(vertical='center'))
     box(ws, 1, 9, 1, n, f'사업장용 · 양식 {X.VERSION}', f=font(9, color=MUTED), border=False, al=Alignment(horizontal='right', vertical='center'))
-    box(ws, 2, 1, 2, n, '노란 칸만 적으면 됩니다. 적으면 흰색으로 바뀝니다. 한 달에 이 파일 하나를 씁니다.', f=font(11.5, True, '7A4F00'), bg=X.MUST, border=False, al=X.CENTER)
+    box(ws, 2, 1, 2, n, '노란색 칸: 필수 입력     흰색 칸: 해당 시 입력     회색 칸: 자동 입력', f=font(11.5, True, '7A4F00'), bg=X.MUST, border=False, al=X.CENTER)
     ws.row_dimensions[1].height, ws.row_dimensions[2].height, ws.row_dimensions[3].height = 36, 26, 6
 
     def band(r, no, text, color=NAVY):
         box(ws, r, 1, r, n, f'{no}   {text}', f=font(12, True, 'FFFFFF'), bg=color, border=False, al=Alignment(horizontal='left', vertical='center', indent=1))
         ws.row_dimensions[r].height = 25
-    band(4, 1, '먼저 이 세 칸을 적습니다')
-    for c1, c2, t in ((1, 5, '사업장명'), (6, 9, '이번 달 (눌러서 고릅니다)'), (10, 12, '작성자')):
+    band(4, 1, '기본정보 입력')
+    for c1, c2, t in ((1, 5, '사업장명'), (6, 9, '작성 월 (목록에서 선택)'), (10, 12, '작성자')):
         box(ws, 5, c1, 5, c2, t, f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
         c = box(ws, 6, c1, 6, c2, None, **big)
         ws.conditional_formatting.add(f'{L(c1)}6:{L(c2)}6', FormulaRule(formula=[f'${L(c1)}$6=""'], fill=fill(X.MUST)))
     ws['F6'].number_format = 'yyyy"년" m"월"'
     # 고를 달: 지지난달 ~ 다음 달. 2026-11 처럼 쳐 넣어도 1일 날짜가 되어 받아들인다.
     dv = lists.apply(ws, 'F6', [f'=DATE(YEAR(TODAY()),MONTH(TODAY())+{k},1)' for k in (0, -1, -2, -3, 1)])
-    dv.error = '오른쪽 ▼ 를 눌러 달을 고르세요.'
+    dv.error = '우측 ▼ 목록에서 작성 월을 선택하십시오.'
     for row in lists.ws[dv.formula1[1:].split('!')[1].replace('$', '')]:
         row[0].number_format = 'yyyy"년" m"월"'
-    ws['A6'].comment = Comment('예: 강남 오피스타워. 매달 똑같은 이름으로 적습니다.', 'HDS')
+    ws['A6'].comment = Comment('예: 강남 오피스타워. 매월 동일한 명칭으로 기재.', 'HDS')
     ws.row_dimensions[5].height, ws.row_dimensions[6].height, ws.row_dimensions[7].height = 17, 32, 8
 
     mon = f'MONTH({M["month"]})'.replace(f"'{MENU}'!", '')
     mcell = M['month'].replace(f"'{MENU}'!", '')
-    rule = {'must': ('TRUE', '쓸 차례'), 'season': (f'AND({mon}>=4,{mon}<=9)', '쓸 차례'),
-            'q': (f'MOD({mon},3)=0', '아직이면 쓰기'), 'h': (f'MOD({mon},6)=0', '아직이면 쓰기')}
+    rule = {'must': ('TRUE', '작성 필요'), 'season': (f'AND({mon}>=4,{mon}<=9)', '작성 필요'),
+            'q': (f'MOD({mon},3)=0', '작성 대상 월'), 'h': (f'MOD({mon},6)=0', '작성 대상 월')}
     r = 8
     for no, (g, color, items) in enumerate(GROUPS, 2):
         band(r, no, g, color)
@@ -602,10 +601,10 @@ def menu(ws, lists, used, mark):
             c = box(ws, r, 1, r, 6, '▶ ' + say, f=Font(name=X.FONT, size=13 if main else 10.5, bold=True, color=NAVY, underline='single'), al=Alignment(vertical='center', indent=1, shrink_to_fit=True))
             link(c, tab)
             box(ws, r, 7, r, 10, name + (f' · {desc}' if desc else ''), f=font(10 if main else 9, color=MUTED), al=Alignment(vertical='center', shrink_to_fit=True))
-            u, word_ = (mark.get(code) or (used.get(code), f'IF({LEFT[code]}>0,"덜 씀 ("&{LEFT[code]}&"칸)","작성함")' if code in LEFT else '"작성함"'))[:2]
+            u, word_ = (mark.get(code) or (used.get(code), f'IF({LEFT[code]}>0,"작성 중 (잔여 "&{LEFT[code]}&")","작성 완료")' if code in LEFT else '"작성 완료"'))[:2]
             if rl:
                 cond, word = rule[rl]
-                rest = f'IF({mcell}="","",IF({cond},"{word}","이번 달은 안 씀"))'
+                rest = f'IF({mcell}="","",IF({cond},"{word}","해당 없음"))'
             else:
                 rest = '""'
             box(ws, r, 11, r, 12, f'=IF({u},{word_},{rest})' if u else None, f=font(9.5, True, 'A2A7B8'), al=X.CENTER)
@@ -614,20 +613,20 @@ def menu(ws, lists, used, mark):
         ws.row_dimensions[r].height = 7
         r += 1
     rg = f'K8:L{r - 1}'
-    for f, bg, fg in (('OR(ISNUMBER(FIND("일 중",$K8)),ISNUMBER(FIND("덜 씀",$K8)),$K8="아직이면 쓰기")', 'FFF1D6', '8A5A00'), ('$K8="작성함"', 'E3F1E7', '1E6B3A'), ('OR($K8="쓸 차례",ISNUMBER(FIND("건 적기",$K8)))', 'FDE3E1', 'C8281D')):
+    for f, bg, fg in (('OR(ISNUMBER(FIND("일 중",$K8)),ISNUMBER(FIND("작성 중",$K8)),$K8="작성 대상 월")', 'FFF1D6', '8A5A00'), ('$K8="작성 완료"', 'E3F1E7', '1E6B3A'), ('OR($K8="작성 필요",ISNUMBER(FIND("건 미기재",$K8)))', 'FDE3E1', 'C8281D')):
         ws.conditional_formatting.add(rg, FormulaRule(formula=[f], fill=fill(bg), font=Font(name=X.FONT, color=fg, bold=True)))
     assert r == SEND, (r, SEND)
-    band(r, len(GROUPS) + 2, '저장해서 본사로 보냅니다 (다음 달 5일까지)')
-    box(ws, r + 1, 1, r + 1, 6, '파일 이름은 이렇게 하면 찾기 쉽습니다 (자유)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
-    box(ws, r + 1, 7, r + 1, n, '보낼 곳 (본사에서 적어 나눠 줍니다)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
+    band(r, len(GROUPS) + 2, '본사 제출 (익월 5일까지)')
+    box(ws, r + 1, 1, r + 1, 6, '권장 파일명 (변경 가능)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
+    box(ws, r + 1, 7, r + 1, n, '제출처 (본사 기재)', f=font(9, True, MUTED), bg=TINT, al=X.CENTER)
     box(ws, r + 2, 1, r + 2, 6, '=IF(OR($A$6="",$F$6=""),"",SUBSTITUTE($A$6,"/","-")&" "&TEXT($F$6,"yyyy-mm"))', f=font(11.5, True, NAVY), bg=CALC, al=X.CENTER)
     box(ws, r + 2, 7, r + 2, n, None, f=font(11, True), lock=False, al=X.CENTER)
     ws.row_dimensions[r + 1].height, ws.row_dimensions[r + 2].height, ws.row_dimensions[r + 3].height = 17, 30, 8
     r += 4
     tips = [
-        '사고가 났거나 작업을 멈춘 날은 기다리지 말고 바로 보냅니다. 월말에 같은 파일을 또 보내도 됩니다.',
-        '같은 일이 두 번 있었으면(예: 작업허가 두 번) 빈 파일을 하나 더 열어 위 세 칸과 그 양식만 적어 같이 보냅니다.',
-        '다음 달에는 처음 받은 빈 파일을 복사해서 새로 씁니다.',
+        '재해·사고 및 작업중지 발생 시 당일 즉시 제출하고, 월말에 동일 파일을 최종 제출합니다.',
+        '동일 양식을 월 2건 이상 작성할 경우 빈 파일을 추가로 사용하여 기본정보와 해당 양식만 작성 후 함께 제출합니다.',
+        '작성 월이 바뀌면 배포받은 빈 파일을 복사하여 새로 작성합니다.',
     ]
     for t in tips:
         box(ws, r, 1, r, n, '•  ' + t, f=font(9.5, color='363A58'), border=False, al=Alignment(wrap_text=True, vertical='center'))
@@ -654,10 +653,13 @@ def plain(t):
     for a, b in PHRASE:
         t = t.replace(a, b)
     t = CODE.sub(lambda m: SHORT[m.group(1)] + ' 양식', t)
-    t = re.sub(r"'사진' ?(시트|탭)", "'사진 붙이는 곳'", t)
+    t = re.sub(r"'사진' ?(시트|탭)", "'증빙 사진 첨부'", t)
     t = re.sub(r"('위험요인 평가') ?(시트|탭)", r'\1 표', t)
     t = re.sub(r"('이상·조치 기록') ?(시트|탭)", r'\1', t)
-    return re.sub(r'(?<!멀티)탭|시트', '양식', t)
+    t = re.sub(r'(?<!멀티)탭|시트', '양식', t)
+    for a, b in (('를', '을'), ('가', '이'), ('는', '은'), ('와', '과'), ('로', '으로')):
+        t = re.sub(rf'양식{a}(?![가-힣])', '양식' + b, t)
+    return '\n'.join(ST.formal(x) for x in t.split('\n'))
 
 
 def tidy_words(wb):
@@ -674,7 +676,7 @@ def tidy_words(wb):
                     photo = c.value.startswith(("→ '사진'", "사진 — '사진'"))
                     c.value = plain(c.value)
                     if photo:
-                        c.value = c.value.replace('붙여 넣기', '붙입니다(누르면 이동)').replace('붙여 넣습니다.', '붙입니다(누르면 이동).')
+                        c.value = c.value.replace('붙여 넣기', '첨부 (클릭 시 이동)').replace('붙여 넣습니다.', '첨부 (클릭 시 이동).')
                         link(c, '사진')
                     if ST.BANNED.search(c.value):
                         bad.append((ws.title, c.coordinate, c.value))
@@ -684,6 +686,8 @@ def tidy_words(wb):
                         c.comment = Comment(t, 'HDS', width=c.comment.width, height=c.comment.height)
                     if ST.BANNED.search(t):
                         bad.append((ws.title, c.coordinate + ' 메모', t))
+        for dv in ws.data_validations.dataValidation:
+            dv.prompt, dv.error = (x and plain(x)[:250] for x in (dv.prompt, dv.error))
     assert not bad, '\n'.join(map(str, bad))
 
 
@@ -720,8 +724,8 @@ def build(out=OUT / FILE_NAME):
     X.photo_sheet(wb, boxes=12)
     p = wb['사진']
     link(p['A1'], MENU)
-    p['A1'].value = '← 메뉴로      사진 붙이는 곳'
-    p['A2'].value = '사진을 복사해 아래 칸 위에 붙여 넣고 크기를 줄입니다. 칸 위에 어느 양식의 무슨 사진인지 적습니다(예: 재해사고 – 현장).'
+    p['A1'].value = '← 메뉴로      증빙 사진 첨부'
+    p['A2'].value = '사진을 복사하여 아래 칸에 붙여 넣고 크기를 조정. 각 칸 상단에 양식명과 사진 내용 기재(예: 재해사고 – 현장).'
     menu(mws, lists, used, mark)
 
     # 탭 순서: 메뉴 → 메뉴에 나온 순서(일일점검은 주간·야간·기록) → 사진 → 숨김

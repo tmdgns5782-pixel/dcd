@@ -8,7 +8,7 @@ pg.on('pageerror', (e) => errors.push(String(e)));
 await pg.goto('file://' + encodeURI(html) + '?today=2026-12-20');
 await pg.setInputFiles('#fFiles', file);
 await pg.waitForSelector('#view:not([hidden])', { timeout: 60000 });
-let text = await pg.evaluate(() => { MON = '2026-11'; draw(); return document.querySelector('#view').innerText; });
+let text = await pg.evaluate(() => { MON = '2026-11'; draw(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); return document.querySelector('#view').innerText; });
 await pg.screenshot({ path: path.join(work, 'all.png'), fullPage: true });
 const listed = [];
 for (const tr of await pg.$$('[data-doc]')) {

@@ -28,7 +28,8 @@ def _prep(src, sheet, out, marks=None, edit=None):
         edit(wb)
     for ws in wb.worksheets:
         ws.sheet_state = 'visible' if ws.title == sheet else 'hidden'
-    wb.active = wb.sheetnames.index(sheet)
+    wb.move_sheet(sheet, -wb.sheetnames.index(sheet))      # 가려진 탭도 PDF 로 나오므로, 뽑을 탭을 맨 앞에 둔다
+    wb.active = 0
     for ws in wb.worksheets:
         ws.sheet_view.tabSelected = ws.title == sheet
     if marks:

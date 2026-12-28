@@ -474,12 +474,12 @@ class Sheet:
                 c2 = n if k == len(rf) - 1 else c + w * unit - 1
                 label = fl['label'] + (' *' if fl.get('required') else '') + (f' ({fl["unit"]})' if fl.get('unit') else '')
                 cond = fl.get('showIf')
-                if cond:
+                if cond and (cond.get('in') or cond.get('notIn')):
                     ref = cond.get('field')
                     src = self.fields_label(ref)
                     vals = cond.get('in') or cond.get('notIn') or []
                     one = ' 또는 '.join(f"'{v}'" for v in vals)
-                    label += f"  ({src} {one}" + ('이 아닐 때만)' if cond.get('notIn') else '일 때만)')
+                    label += f"  ({src} {one}" + (' 외 해당 시)' if cond.get('notIn') else ' 해당 시)')
                 lab_lines = max(lab_lines, est_lines(label, self.width_units(c1, c2) - 1, 8.5))
                 box(ws, self.r, c1, self.r, c2, label, f=font(8.5, True, MUTED), bg=TINT)
                 vc = box(ws, self.r + 1, c1, self.r + 1, c2, None, f=font(10), lock=False, al=WRAP_TOP if fl['type'] == 'textarea' else WRAP)
@@ -594,7 +594,7 @@ class Sheet:
         self.r += 1
         allok = None
         if self.easy and sec.get('defaultAll'):           # 앱의 '모두 양호' 단추 자리
-            box(ws, self.r, 1, self.r, 9, "아래를 다 확인했고 문제가 없으면 오른쪽에 ○ 하나. 문제가 있거나 우리 사업장에 없는 것만 따로 고릅니다.", f=font(9.5, True, '1E6B3A'), bg='E3F1E7', al=WRAP)
+            box(ws, self.r, 1, self.r, 9, "전 항목 확인 결과 이상 없으면 우측에 ○ 입력. 주의·불량·해당없음 항목만 개별 선택.", f=font(9.5, True, '1E6B3A'), bg='E3F1E7', al=WRAP)
             box(ws, self.r, 10, self.r, n, None, f=font(13, True, '1E6B3A'), lock=False, al=CENTER)
             allok = f'$J${self.r}'
             self.lists.apply(ws, f'J{self.r}', ['○'], '다 확인했고 문제가 없을 때만').showErrorMessage = False
@@ -607,7 +607,7 @@ class Sheet:
             if g and g != group and self.easy and g in (sec.get('jobs') or ()):     # 우리 사업장에 없는 업무는 묶음째 뺀다
                 self.keep(85)
                 box(ws, self.r, 1, self.r, 2, g, f=font(9, True, NAVY), bg=TINT, al=Alignment(vertical='center', indent=1))
-                box(ws, self.r, 3, self.r, 10, f"우리 사업장에 {g} 업무가 없으면 오른쪽에서 '없음'을 고릅니다 →", f=font(8.5, color=MUTED), bg=TINT, al=Alignment(horizontal='right', vertical='center'))
+                box(ws, self.r, 3, self.r, 10, f"{g} 업무 미운영 사업장은 우측에서 '없음' 선택 →", f=font(8.5, color=MUTED), bg=TINT, al=Alignment(horizontal='right', vertical='center'))
                 box(ws, self.r, 11, self.r, n, None, f=font(9.5, True), lock=False, al=CENTER)
                 has = f'$K${self.r}'
                 self.lists.apply(ws, f'K{self.r}', ['없음'])
@@ -639,7 +639,7 @@ class Sheet:
                 jv = ref_value(addr(ws, self.r, EFF))
                 if has:
                     nr = addr(ws, self.r, spans[3][0])
-                    nv = f"=IF({nr}<>\"\",{nr},IF('{ws.title}'!{has}=\"없음\",\"그 업무 없음\",\"\"))"
+                    nv = f"=IF({nr}<>\"\",{nr},IF('{ws.title}'!{has}=\"없음\",\"해당 업무 미운영\",\"\"))"
                 rows.append((self.r, has))
             if collect is not None:
                 collect.add('점검', it.get('code'), text[:120], judge=jv,

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HDS 안전 대시보드</title>
+<title>HDS 안전보건 대시보드</title>
 <style>
 :root{--ink:#14183c;--sub:#5b6078;--line:#d9dce8;--navy:#223189;--tint:#f3f4f9;--red:#c8281d;--redbg:#fde3e1;--grn:#1e6b3a;--grnbg:#e3f1e7;--amb:#8a5a00;--ambbg:#fff1d6}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -18,8 +18,20 @@ main{max-width:1500px;margin:0 auto;padding:24px 28px 80px}
 #drop .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 label.pick{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 18px;font-weight:600;cursor:pointer;min-height:44px}
 label.pick input{position:absolute;opacity:0;width:1px;height:1px}
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:36px 0 0;padding:0;list-style:none}
-.how b{display:block;font-size:18px;margin-bottom:4px;color:var(--ink)}.how li{color:var(--sub)}
+#drop label.big{font-size:22px;padding:16px 44px;min-height:64px;border-radius:14px;background:var(--navy);border-color:var(--navy);color:#fff}#drop label.big:hover{background:#1a2670}
+button.txt{border:0;background:none;color:var(--navy);text-decoration:underline;text-underline-offset:4px;padding:6px 8px}
+.small{margin:26px 0 0;color:var(--sub);text-align:center}
+#demo{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:var(--ambbg);color:var(--amb);border-radius:12px;padding:12px 18px;font-weight:700;margin:0 0 20px}
+#head{font-size:26px;margin:0 0 4px}
+.card{display:flex;gap:20px;align-items:flex-start;border:1px solid var(--line);border-left:6px solid var(--red);border-radius:12px;padding:16px 20px;margin-top:12px}
+.card.soft{border-left-color:#e2a02e}.card h3{font-size:19px;margin:0}.card .who{flex:0 0 210px}.card .who span{display:block;color:var(--sub);font-size:15px}
+.card ul{flex:1;margin:0;padding:0 0 0 18px}.card li{margin:2px 0;font-size:17px}.card li button{min-height:34px;padding:2px 12px;margin-left:8px;font-size:15px}
+.card>button{flex:0 0 auto}.good{border:1px solid #bfe0ca;background:var(--grnbg);color:var(--grn);border-radius:12px;padding:20px 22px;font-size:19px;font-weight:700;margin-top:12px}
+details.sec{border:1px solid var(--line);border-radius:12px;margin:0 0 12px}details.sec>summary{cursor:pointer;padding:15px 20px;font-size:18px;font-weight:700;list-style:none;display:flex;align-items:center;gap:14px;border-radius:12px}
+details.sec>summary::-webkit-details-marker{display:none}details.sec>summary::before{content:'▶';font-size:13px;color:var(--navy)}details.sec[open]>summary::before{content:'▼'}details.sec>summary:hover{background:var(--tint)}details.sec>summary:focus-visible{outline:3px solid #8ea0ee}
+details.sec>summary span{margin-left:auto;font-size:15px;font-weight:600;color:var(--sub)}details.sec>div.in{padding:0 20px 20px}
+#dSites{max-width:820px}#lSites{max-height:52vh;overflow:auto}#lSites th,#lSites td{padding:5px 6px}#lSites input{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:42px}#lSites td button{min-height:38px;padding:4px 12px}
+#dSet .item{display:flex;gap:16px;align-items:center;border-top:1px solid var(--line);padding:14px 0}#dSet .item div{flex:1;color:var(--sub);font-size:15px}#dSet .item b{display:block;color:var(--ink);font-size:17px}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .month{display:flex;align-items:center;gap:6px;font-size:24px;font-weight:800;margin-right:auto}
 .month button{font-size:20px;padding:4px 14px}
@@ -46,64 +58,69 @@ dialog{border:0;border-radius:16px;padding:26px;max-width:620px;width:94vw;box-s
 dialog h2{margin-bottom:8px}#dDoc{max-width:900px}#oB{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#oB th,#oB td{text-align:left;white-space:normal;vertical-align:top}#oB th{width:32%;font-weight:600}#oB h3{font-size:16px;margin:0;padding:12px 10px 8px;border-bottom:1px solid var(--line)}#oB table.many th{width:auto}
 tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visible{outline:3px solid #8ea0ee;outline-offset:-3px}tr.hot td:nth-child(3){color:var(--red);font-weight:800}
 #dFiles{max-width:860px}#lFiles{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#lFiles td{white-space:normal}#lFiles td button{min-height:34px;padding:3px 12px}#lFiles tr.out td{color:#a2a7b8}
-#stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-6px 0 18px;color:var(--sub)}
-#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 28px}
-#tiles button{text-align:left;padding:16px 18px;border-radius:12px;font-weight:500;line-height:1.35}#tiles b{display:block;font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0 6px}#tiles b small{font-size:17px;font-weight:600;color:var(--sub);letter-spacing:0}
-#tiles i{font-style:normal;font-size:14px;font-weight:700;border-radius:6px;padding:2px 9px}
+#stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 18px;color:var(--sub);font-size:15px}
+#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 0 26px}
+#tiles button{text-align:left;padding:10px 14px;border-radius:12px;font-weight:500;line-height:1.3;font-size:15px}#tiles b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}#tiles b small{font-size:15px;font-weight:600;color:var(--sub);letter-spacing:0}#tiles .bad b{color:var(--red)}
 #over{position:fixed;inset:12px;border:4px dashed var(--navy);border-radius:20px;background:rgba(230,234,247,.92);display:flex;align-items:center;justify-content:center;font-size:32px;z-index:9;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:14px 24px;font-weight:600;z-index:10;max-width:90vw}
-#back{margin:20px 0 0!important}
-textarea{width:100%;height:300px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 @media(max-width:1000px){#tiles{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:800px){.how{grid-template-columns:1fr;gap:14px}main{padding:18px 14px 60px}header{padding:12px 14px}#drop{padding:34px 14px}}
-@media print{header,.bar button,#stat,.noprint,#drop{display:none!important}main{padding:0;max-width:none}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}table{font-size:11px}th,td{padding:4px}}
+@media(max-width:800px){.card{flex-wrap:wrap;gap:10px}.card .who{flex-basis:100%}.card ul{flex-basis:100%}main{padding:18px 14px 60px}header{padding:12px 14px}#drop{padding:34px 14px}}
+@media print{header,.bar button,#stat,.noprint,#drop,.card button,.good button,details.sec>summary::before{display:none!important}main{padding:0;max-width:none}section{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4 landscape;margin:10mm}table{font-size:11px}th,td{padding:4px}}
 </style></head>
 <body>
-<header><h1>HDS 안전 대시보드</h1><button id="bSites" type="button">사업장 목록</button><button id="bFiles" type="button" hidden>받은 파일</button><button id="bAgain" type="button" hidden>파일 더 넣기</button></header>
+<header><h1>HDS 안전보건 대시보드</h1><button id="bAgain" type="button" class="go" hidden>제출 파일 등록</button><button id="bSet" type="button" hidden>설정</button></header>
 <main>
 <div id="start">
-  <div id="drop"><h2 id="dropT">받은 파일을 모아 둔 폴더를 여기에 끌어다 놓으세요</h2>
-    <p id="dropP">처음 한 번만 하면 됩니다. 다음부터는 이 화면을 열기만 하면 지금까지 낸 것이 바로 나옵니다.</p>
-    <div class="btns"><button type="button" id="bDir">폴더 고르기</button><label class="pick">파일 고르기<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm"></label><input type="file" id="fDir" webkitdirectory hidden></div>
-    <p id="back" hidden><button type="button" id="bBack">← 대시보드로 돌아가기</button></p></div>
-  <ol class="how"><li><b>1. 폴더 하나를 정합니다</b>메일이나 카톡으로 받은 파일은 늘 그 폴더에 저장합니다. 파일 이름은 상관없습니다.</li><li><b>2. 그 폴더를 한 번 끌어다 놓습니다</b>그다음부터는 폴더에 새 파일이 들어오면 저절로 표에 나옵니다.</li><li><b>3. 빨간 칸만 봅니다</b>빨간 칸이 안 낸 곳, 기한이 지난 일입니다.</li></ol>
-  <p class="desc" style="margin-top:28px">읽은 내용은 이 컴퓨터에만 저장합니다. 인터넷으로 보내지 않습니다.</p>
+  <div id="drop"><h2 id="dropT">사업장 제출 파일 등록</h2>
+    <p id="dropP">사업장에서 접수한 안전장부 엑셀 파일을 선택하십시오. 여러 파일을 한 번에 선택할 수 있습니다.</p>
+    <div class="btns"><label class="pick big">제출 파일 등록<input type="file" id="fFiles" multiple accept=".xlsx,.xlsm"></label></div>
+    <p style="margin:18px 0 0"><button type="button" class="txt" id="bDemo">견본 자료로 화면 미리보기</button></p><input type="file" id="fDir" webkitdirectory hidden></div>
+  <p class="small">접수 파일을 한 폴더에 보관하는 경우 <button type="button" class="txt" id="bDir">폴더 연결</button><br>최초 1회 연결하면 이후 해당 폴더에 저장한 파일이 자동으로 등록됩니다.</p>
+  <p class="small">등록한 자료는 이 PC에만 저장되며 외부로 전송되지 않습니다. 창을 닫은 후 다시 열어도 유지됩니다.</p>
 </div>
 <div id="view" hidden>
+  <div id="demo" hidden>견본 자료입니다. 사업장명과 내용은 모두 가상입니다. <button type="button" id="bDemoX">견본 닫기</button></div>
   <div class="bar"><div class="month"><button id="mPrev" type="button" aria-label="지난달">◀</button><span id="mName"></span><button id="mNext" type="button" aria-label="다음 달">▶</button></div>
-    <button id="bXls" type="button" class="go">엑셀로 저장</button><button id="bPrint" type="button">인쇄</button></div>
+    <button id="bXls" type="button">엑셀로 저장</button><button id="bPrint" type="button">인쇄</button></div>
   <div id="stat"></div>
-  <div id="tiles"></div>
   <div id="warn" class="warn" hidden></div>
-  <section id="s1"><h2>누가 안 냈나</h2><p class="desc" id="d1"></p><div class="wrap" id="t1"></div></section>
-  <section id="s2"><h2>일일점검을 며칠 했나</h2><p class="desc">○ 문제 없음 · <b style="color:var(--red)">!</b> 문제가 있었던 날 · 빨간 빈칸은 빠진 날</p><div class="wrap" id="t2"></div></section>
-  <section id="s3"><h2>아직 안 고친 것</h2><p class="desc" id="d3"></p><div class="wrap" id="t3"></div></section>
-  <section id="s5"><h2>이번 달에 온 양식</h2><p class="desc" id="d5"></p><div class="wrap" id="t5"></div></section>
-  <section id="s4"><h2 id="h4"></h2><p class="desc">보고서에 옮겨 적을 때 보면 됩니다.</p><div class="wrap" id="t4"></div></section>
+  <div id="tiles"></div>
+  <section id="s0"><h2 id="head"></h2><p class="desc" id="d0"></p><div id="todo"></div></section>
+  <section id="s1"><h2>서류 제출 현황</h2><p class="desc" id="d1"></p><div class="wrap" id="t1"></div></section>
+  <details class="sec" id="s5"><summary>당월 접수 서류<span id="m5"></span></summary><div class="in"><p class="desc" id="d5"></p><div class="wrap" id="t5"></div></div></details>
+  <details class="sec" id="s2"><summary>일일점검 실시 현황<span id="m2"></span></summary><div class="in"><p class="desc">○ 이상 없음 · <b style="color:var(--red)">!</b> 이상 발생 · 적색 빈칸: 미실시</p><div class="wrap" id="t2"></div></div></details>
+  <details class="sec" id="s3"><summary>미완료 조치 현황<span id="m3"></span></summary><div class="in"><p class="desc" id="d3"></p><div class="wrap" id="t3"></div></div></details>
+  <details class="sec" id="s4"><summary><b id="h4"></b><span>보고서 작성용</span></summary><div class="in"><div class="wrap" id="t4"></div></div></details>
 </div>
 </main>
-<dialog id="dSites"><h2>사업장 목록</h2><p class="desc">한 줄에 하나씩 적습니다. 쉼표 뒤에 담당자와 전화번호를 적어도 됩니다. 여기에 있는 곳이 안 내면 빨간 칸으로 나옵니다.</p>
-<textarea id="tSites" placeholder="강남 오피스타워, 김안전, 010-0000-0000&#10;여의도 금융센터, 이보건, 010-0000-0000"></textarea>
+<dialog id="dSet"><h2>설정</h2>
+<div class="item"><div><b>사업장 목록</b>전체 사업장을 등록하면 제출 이력이 없는 사업장도 미제출로 표시됩니다.</div><button type="button" id="bSites">편집</button></div>
+<div class="item"><div><b>등록 파일 관리</b>등록한 파일을 조회하고 오등록 파일을 제외합니다.</div><button type="button" id="bFiles">보기</button></div>
+<div class="item"><div><b>폴더 연결</b>접수 파일 보관 폴더를 연결하면 신규 파일이 자동으로 등록됩니다.</div><button type="button" id="bDir2">연결</button></div>
+<div class="row"><button type="button" class="go" id="setNo">닫기</button></div></dialog>
+<dialog id="dSites"><h2>사업장 목록</h2><p class="desc">담당자와 연락처는 선택 입력 항목입니다. 엑셀 목록을 복사하여 첫 칸에 붙여 넣을 수 있습니다.</p>
+<div id="lSites"></div><p style="margin:10px 0 0"><button type="button" id="sAdd">+ 행 추가</button></p>
 <div class="row"><button type="button" id="sNo">취소</button><button type="button" class="go" id="sOk">저장</button></div></dialog>
-<div id="over" hidden><b>여기에 놓으면 표에 더해집니다</b></div><div id="toast" role="status" hidden></div>
-<dialog id="dFiles"><h2>받은 파일</h2><p class="desc">잘못 받은 파일은 빼면 표에서 사라집니다. 폴더에 있는 원래 파일은 지워지지 않습니다.</p><div id="lFiles"></div>
-<div class="row"><button type="button" id="fClear">모두 비우기</button><button type="button" class="go" id="fNo">닫기</button></div></dialog>
+<div id="over" hidden><b>여기에 놓으면 등록됩니다</b></div><div id="toast" role="status" hidden></div>
+<dialog id="dFiles"><h2>등록 파일 관리</h2><p class="desc">제외한 파일은 집계에 반영되지 않습니다. 원본 파일은 삭제되지 않습니다.</p><div id="lFiles"></div>
+<div class="row"><button type="button" id="fClear">전체 삭제</button><button type="button" class="go" id="fNo">닫기</button></div></dialog>
 <dialog id="dCell"><h2 id="cT"></h2><p class="desc" id="cP"></p><div class="row"><button type="button" id="cOk"></button><button type="button" class="go" id="cNo">닫기</button></div></dialog>
 <dialog id="dDoc"><h2 id="oT"></h2><p class="desc" id="oP"></p><div id="oB"></div><div class="row"><button type="button" class="go" id="oNo">닫기</button></div></dialog>
 <script>
-if (!window.Promise || !window.fetch) { document.getElementById('dropT').innerHTML = '이 창에서는 열 수 없습니다'; document.getElementById('dropP').innerHTML = '파일을 오른쪽 단추로 눌러 연결 프로그램에서 크롬이나 엣지를 골라 주세요.'; }
+if (!window.Promise || !window.fetch) { document.getElementById('dropT').innerHTML = '지원하지 않는 브라우저입니다'; document.getElementById('dropP').innerHTML = '파일을 마우스 오른쪽 버튼으로 클릭한 후 연결 프로그램에서 크롬 또는 엣지를 선택하십시오.'; }
 </script>
 <script>
 'use strict';
-const DUE = [{"col": "표지", "label": "이달 파일", "form": "표지", "unit": "월", "grace": 5}, {"col": "F07", "label": "일일점검", "form": "F07", "unit": "월", "grace": 5}, {"col": "F09", "label": "월간보고", "form": "F09", "unit": "월", "grace": 5}, {"col": "F06", "label": "폭염점검", "form": "F06", "unit": "월(4~9월)", "grace": 5}, {"col": "F08B", "label": "보호구 실사", "form": "F08B", "unit": "분기", "grace": 5}, {"col": "N4", "label": "분기점검", "form": "N4", "unit": "분기", "grace": 5}, {"col": "F10B", "label": "중지권 점검", "form": "F10B", "unit": "반기", "grace": 5}, {"col": "N1", "label": "안전교육", "form": "N1", "unit": "반기", "grace": 5}, {"col": "N2", "label": "비상훈련", "form": "N2", "unit": "반기", "grace": 5}, {"col": "F01", "label": "위험성평가", "form": "F01", "unit": "연", "grace": 5}], METRICS = [["받은 양식", "docs"], ["재해·사고", "F04"], ["아차·제안", "F02"], ["수칙 위반", "F05"], ["작업중지", "F10"], ["작업허가", "N3"], ["교육 실시", "N1"], ["훈련 실시", "N2"], ["주의·불량 항목", "warn"], ["미완료 조치", "open"]];
+const DUE = [{"col":"표지","label":"안전장부","form":"표지","unit":"월","grace":5},{"col":"F07","label":"일일점검","form":"F07","unit":"월","grace":5},{"col":"F09","label":"월간보고","form":"F09","unit":"월","grace":5},{"col":"F06","label":"폭염점검","form":"F06","unit":"월(4~9월)","grace":5},{"col":"F08B","label":"보호구 실사","form":"F08B","unit":"분기","grace":5},{"col":"N4","label":"분기점검","form":"N4","unit":"분기","grace":5},{"col":"F10B","label":"중지권 점검","form":"F10B","unit":"반기","grace":5},{"col":"N1","label":"안전교육","form":"N1","unit":"반기","grace":5},{"col":"N2","label":"비상훈련","form":"N2","unit":"반기","grace":5},{"col":"F01","label":"위험성평가","form":"F01","unit":"연","grace":5}], METRICS = [["받은 양식","docs"],["재해·사고","F04"],["아차·제안","F02"],["수칙 위반","F05"],["작업중지","F10"],["작업허가","N3"],["교육 실시","N1"],["훈련 실시","N2"],["주의·불량 항목","warn"],["미완료 조치","open"]], SAMPLE = [["견본1 강남.xlsx",[["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","META",0,"_META","문서","강남오피스타워_F09_2026-11",null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","기본",0,"headcount","월말 재적인원",12,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","기본",0,"workHours","당월 실제 근로시간",2112,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"incidents","재해 발생 건수",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"nearMiss","아차사고 건수",1,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"violations","안전수칙 위반 건수",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"stopWork","작업중지권 행사 건수",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"actsOpened","당월 발생 조치",1,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"actsClosed","완료 조치",1,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"actsOverdue","미완료 조치",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"dailyExpected","일일점검 계획 횟수",30,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"dailySubmitted","일일점검 실시 횟수",30,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"dailyRate","일일점검 실시율",100,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"eduSessions","안전보건교육 실시 횟수",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"eduAttendees","교육 참석 연인원",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"drills","비상대응훈련 실시",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"voices","소통센터 접수",1,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"ptw","사전작업 허가서 발행",1,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"sec_focus.주의불량","중점 위험요인 점검 주의·불량 수",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"focusGood","양호",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"focusCaution","주의",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"focusBad","불량",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"focusNA","해당없음",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F09","월간보고","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"focusUnchecked","미점검",0,null,null,null,null,"강남오피스타워_F09_2026-11"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","META",0,"_META","문서","강남오피스타워_F02_2026-11-08_1500",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","기본",0,"kind","구분","아차사고",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","기본",0,"foundAt","발견·청취 일시","2026-11-08 15:00",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","기본",0,"place","장소","3층 계단",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","기본",0,"content","내용","계단 난간 흔들림으로 넘어짐 우려",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["F02","소통센터","강남오피스타워","강남 오피스타워","2026-11","2026-11-08","김안전","제출","기본",0,"immediate","이미 한 조치","난간 구간 출입 금지 조치",null,null,null,null,"강남오피스타워_F02_2026-11-08_1500"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","META",0,"_META","문서","강남오피스타워_N3_2026-11-19_0900_옥상",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","기본",0,"workTypes","작업유형","고소작업",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","기본",0,"planStart","작업 예정 시작","2026-11-19 09:00",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","기본",0,"planEnd","작업 예정 종료","2026-11-19 12:00",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","기본",0,"location","작업 장소(건물·층·구역)","옥상",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","기본",0,"content","작업 내용","배수구 청소",null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","요약",0,"planMin","허가 시간",180,null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["N3","작업허가","강남오피스타워","강남 오피스타워","2026-11","2026-11-19","김안전","제출","요약",0,"workerCount","작업 인원",0,null,null,null,null,"강남오피스타워_N3_2026-11-19_0900_옥상"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","META",0,"_META","문서","강남오피스타워_F07_2026-11",null,null,null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",1,"d01","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",2,"d02","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",3,"d03","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",4,"d04","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",5,"d05","점검한 날",100,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",6,"d06","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",7,"d07","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",8,"d08","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",9,"d09","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",10,"d10","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",11,"d11","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",12,"d12","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",13,"d13","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",14,"d14","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",15,"d15","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",16,"d16","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",17,"d17","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",18,"d18","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",19,"d19","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",20,"d20","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",21,"d21","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",22,"d22","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",23,"d23","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",24,"d24","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",25,"d25","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",26,"d26","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",27,"d27","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",28,"d28","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",29,"d29","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","일별",30,"d30","점검한 날",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","조치",1,null,"11. 비상구·피난통로","2026-11-05","주의","[주간] 비상구 앞 박스 적치","적치물 즉시 이동 (담당 김안전)","2026-11-05","강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"checkedCount","점검한 날 수",30,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"attend","출근 인원 합계",360,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"tbmAttend","TBM 참석 인원 합계",360,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"badCount","주의·불량 개수 합계",1,null,"주간",null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"log.rows","이상·조치 기록 줄 수",1,null,null,null,null,"강남오피스타워_F07_2026-11"],["F07","일일점검","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","요약",0,"log.open","이상·조치 기록 미완료 조치(주의·불량, 완료일 없음)",0,null,null,null,null,"강남오피스타워_F07_2026-11"],["표지","월 파일","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","META",0,"_META","문서","강남오피스타워_표지_2026-11",null,null,null,null,"강남오피스타워_표지_2026-11"],["표지","월 파일","강남오피스타워","강남 오피스타워","2026-11","2026-11-01","김안전","제출","기본",0,"writer","작성자","김안전",null,null,null,null,"강남오피스타워_표지_2026-11"]]],["견본2 여의도.xlsx",[["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","META",0,"_META","문서","여의도금융센터_F09_2026-11",null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","기본",0,"headcount","월말 재적인원",27,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","기본",0,"workHours","당월 실제 근로시간",4752,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"incidents","재해 발생 건수",1,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"nearMiss","아차사고 건수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"violations","안전수칙 위반 건수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"stopWork","작업중지권 행사 건수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"actsOpened","당월 발생 조치",1,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"actsClosed","완료 조치",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"actsOverdue","미완료 조치",1,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"dailyExpected","일일점검 계획 횟수",30,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"dailySubmitted","일일점검 실시 횟수",30,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"dailyRate","일일점검 실시율",100,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"eduSessions","안전보건교육 실시 횟수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"eduAttendees","교육 참석 연인원",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"drills","비상대응훈련 실시",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"voices","소통센터 접수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"ptw","사전작업 허가서 발행",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"sec_focus.주의불량","중점 위험요인 점검 주의·불량 수",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"focusGood","양호",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"focusCaution","주의",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"focusBad","불량",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"focusNA","해당없음",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F09","월간보고","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"focusUnchecked","미점검",0,null,null,null,null,"여의도금융센터_F09_2026-11"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","META",0,"_META","문서","여의도금융센터_F04_2026-11-20_0740",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"kind","구분","재해",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"occurredAt","발생 일시","2026-11-20 07:40",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"reportedAt","본사 최초 보고 일시","2026-11-20 08:05",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"place","장소","지하 1층 주차장 경사로",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"accType","재해형태","넘어짐",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"injuredCount","부상자 수",1,null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"firstAid","즉시 조치","냉찜질 후 병원 이송, 경사로 물기 제거",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"overview","사고 개요","오전 순찰 중 경사로 물기에 미끄러져 손목 부상",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F04","재해사고","여의도금융센터","여의도 금융센터","2026-11","2026-11-20","이보건","제출","기본",0,"causeNote","원인 분석 요약","새벽 물청소 후 물기 제거 미실시",null,null,null,null,"여의도금융센터_F04_2026-11-20_0740"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","META",0,"_META","문서","여의도금융센터_F07_2026-11",null,null,null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",1,"d01","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",2,"d02","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",3,"d03","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",4,"d04","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",5,"d05","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",6,"d06","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",7,"d07","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",8,"d08","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",9,"d09","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",10,"d10","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",11,"d11","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",12,"d12","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",13,"d13","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",14,"d14","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",15,"d15","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",16,"d16","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",17,"d17","점검한 날",100,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",18,"d18","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",19,"d19","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",20,"d20","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",21,"d21","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",22,"d22","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",23,"d23","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",24,"d24","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",25,"d25","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",26,"d26","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",27,"d27","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",28,"d28","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",29,"d29","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","일별",30,"d30","점검한 날",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","조치",1,null,"3. 순찰로·주차장 조명","2026-11-17","주의","[주간] 지하 2층 조명 1개 꺼짐","(담당 이보건)",null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"checkedCount","점검한 날 수",30,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"attend","출근 인원 합계",810,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"tbmAttend","TBM 참석 인원 합계",810,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"badCount","주의·불량 개수 합계",1,null,"주간",null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"log.rows","이상·조치 기록 줄 수",1,null,null,null,null,"여의도금융센터_F07_2026-11"],["F07","일일점검","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","요약",0,"log.open","이상·조치 기록 미완료 조치(주의·불량, 완료일 없음)",1,null,null,null,null,"여의도금융센터_F07_2026-11"],["표지","월 파일","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","META",0,"_META","문서","여의도금융센터_표지_2026-11",null,null,null,null,"여의도금융센터_표지_2026-11"],["표지","월 파일","여의도금융센터","여의도 금융센터","2026-11","2026-11-01","이보건","제출","기본",0,"writer","작성자","이보건",null,null,null,null,"여의도금융센터_표지_2026-11"]]],["견본3 잠실.xlsx",[["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","META",0,"_META","문서","잠실물류센터_F07_2026-11",null,null,null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",1,"d01","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",2,"d02","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",3,"d03","점검한 날",100,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",4,"d04","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",5,"d05","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",6,"d06","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",9,"d09","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",10,"d10","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",11,"d11","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",12,"d12","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",13,"d13","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",16,"d16","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",17,"d17","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",18,"d18","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",19,"d19","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",20,"d20","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",22,"d22","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",23,"d23","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",24,"d24","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",25,"d25","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",26,"d26","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",27,"d27","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",28,"d28","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",29,"d29","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","일별",30,"d30","점검한 날",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","조치",1,null,"10. 소화기","2026-11-03","불량","[주간] 1층 소화기 1대 압력 부족","(담당 최점검)",null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"checkedCount","점검한 날 수",25,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"attend","출근 인원 합계",225,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"tbmAttend","TBM 참석 인원 합계",225,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"badCount","주의·불량 개수 합계",1,null,"주간",null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"log.rows","이상·조치 기록 줄 수",1,null,null,null,null,"잠실물류센터_F07_2026-11"],["F07","일일점검","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","요약",0,"log.open","이상·조치 기록 미완료 조치(주의·불량, 완료일 없음)",1,null,null,null,null,"잠실물류센터_F07_2026-11"],["표지","월 파일","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","META",0,"_META","문서","잠실물류센터_표지_2026-11",null,null,null,null,"잠실물류센터_표지_2026-11"],["표지","월 파일","잠실물류센터","잠실 물류센터","2026-11","2026-11-01","최점검","제출","기본",0,"writer","작성자","최점검",null,null,null,null,"잠실물류센터_표지_2026-11"]]]];
+let DEMO = false;                     // 견본을 보는 중이면 아무것도 저장하지 않는다
 const COLS = ['양식','양식명','사업장코드','사업장명','기간','기준일','작성자','상태','구분','순번','항목코드','항목명','값','판정','비고','조치내용','조치완료일','문서키'];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const p2 = (n) => String(n).padStart(2, '0');
 const keyOf = (name) => String(name || '').replace(/\s/g, '');
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hds.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hds.' + k, JSON.stringify(v)); } catch { /* 저장이 막힌 컴퓨터에서도 화면은 나온다 */ } } };
-const NOW = () => { const t = new URLSearchParams(location.search).get('today'); return t ? new Date(t + 'T00:00:00') : new Date(); };
+const store = { get(k, d) { if (DEMO) return k in DEMO ? DEMO[k] : d; try { return JSON.parse(localStorage.getItem('hds.' + k)) ?? d; } catch { return d; } }, set(k, v) { if (DEMO) { DEMO[k] = v; return; } try { localStorage.setItem('hds.' + k, JSON.stringify(v)); } catch { /* 저장이 막힌 컴퓨터에서도 화면은 나온다 */ } } };
+const NOW = () => { if (DEMO) return new Date(2026, 11, 8); const t = new URLSearchParams(location.search).get('today'); return t ? new Date(t + 'T00:00:00') : new Date(); };
 
 // ---------------------------------------------------------------- 엑셀 파일 읽기(xlsx = 압축 파일)
 async function unzip(buf) {
@@ -194,7 +211,7 @@ async function add(l) {
   const fresh = l.map((x) => ({ ...x, id: [x.file.name, x.file.lastModified, x.file.size].join('|') })).filter(({ id }) => !FILES.has(id) || FILES.get(id).bad), names = [];
   for (let i = 0; i < fresh.length; i++) {
     const { file: f, path, id } = fresh[i], known = FILES.has(id), rec = { id, path: path || null, name: f.name, mtime: f.lastModified, rows: [], bad: false, off: false };
-    if (!known) { busy(`읽는 중… ${i + 1} / ${fresh.length}`, f.name); await new Promise((r) => setTimeout(r)); }
+    if (!known) { busy(`등록 중… ${i + 1} / ${fresh.length}`, f.name); await new Promise((r) => setTimeout(r)); }
     try {
       for (const r of await readBook(await f.arrayBuffer())) if (!blank(r.구분) && !(r.구분 !== 'META' && blank(r.값) && blank(r.판정))) rec.rows.push({ ...r, 파일명: f.name });
     } catch (e) { console.warn(f.name, e); rec.bad = true; }
@@ -204,7 +221,7 @@ async function add(l) {
     FILES.set(id, rec); names.push(f.name);
     await db('files', 'readwrite', (t) => t.put(rec));
   }
-  if (names.length) rebuild();
+  if (names.length) { if (DEMO) { DEMO = false; MON = ''; } rebuild(); }
   return { names, total: l.length };
 }
 // 같은 문서는 나중에 저장한 파일 것만
@@ -215,7 +232,7 @@ function rebuild() {
   RAW = l.flatMap((f, i) => f.rows.filter((r) => last.get(key(f, r)) === i));
   BAD = l.filter((f) => f.bad).map((f) => f.name); NONE = l.filter((f) => !f.bad && !f.rows.length).map((f) => f.name);
 }
-async function clearAll() { FILES.clear(); DIR = null; await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
+async function clearAll() { FILES.clear(); DIR = null; DEMO = false; await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
 
 async function openDir(h, at) { const all = []; for await (const x of h.values()) { const path = at + '/' + x.name; if (x.kind === 'file') { if (/\.xls[xm]$/i.test(x.name)) all.push({ file: await x.getFile(), path }); } else all.push(...await openDir(x, path)); } return all; }
 async function link(h) {
@@ -238,31 +255,31 @@ async function sync(ask) {
 }
 async function refresh(ask) {
   const seen = FILES.size, got = await sync(ask);
-  if (got && got.names.length) { show(); if (seen) toast(`새 파일 ${got.names.length}개가 들어왔습니다: ${got.names.slice(0, 3).join(', ')}${got.names.length > 3 ? ' …' : ''}`); } else { if ($('view').hidden) $('start').hidden || start(); else status(); }
+  if (got && got.names.length) { show(); if (seen) toast(`신규 파일 ${got.names.length}건이 등록되었습니다: ${got.names.slice(0, 3).join(', ')}${got.names.length > 3 ? ' …' : ''}`); } else { if (!DEMO) { if ($('view').hidden) $('start').hidden || start(); else status(); } }
   return got;
 }
-const HOW = ['받은 파일을 모아 둔 폴더를 여기에 끌어다 놓으세요', '처음 한 번만 하면 됩니다. 다음부터는 이 화면을 열기만 하면 지금까지 낸 것이 바로 나옵니다.'];
+const HOW = [$('dropT').textContent, $('dropP').textContent];
 const say = (a, b) => { $('dropT').textContent = a; $('dropP').textContent = b; };
 const busy = (a, b) => { if ($('view').hidden) say(a, b); else $('stat').textContent = a + '  ' + b; };
 let tid; const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tid); tid = setTimeout(() => { $('toast').hidden = true; }, 6000); };
-function start() { $('view').hidden = true; $('start').hidden = false; $('bAgain').hidden = true; $('bFiles').hidden = $('back').hidden = !FILES.size; say(...HOW); }
+function start() { $('view').hidden = true; $('start').hidden = false; $('bAgain').hidden = $('bSet').hidden = true; say(...HOW); }
 function show() {
-  if (!FILES.size) return start();
+  if (!FILES.size && !DEMO) return start();
   if (!MON) {
     const months = RAW.filter((r) => r.구분 === 'META' && /^\d{4}-\d\d/.test(r.기준일 || '')).map((r) => r.기준일.slice(0, 7)).sort(), t = NOW(), now = `${t.getFullYear()}-${p2(t.getMonth() + 1)}`;
     MON = months.length && !months.includes(now) ? months[months.length - 1] : now;
   }
-  $('start').hidden = true; $('view').hidden = $('bAgain').hidden = $('bFiles').hidden = false; draw(); status();
+  $('start').hidden = true; $('view').hidden = $('bAgain').hidden = false; $('bSet').hidden = $('stat').hidden = !!DEMO; $('demo').hidden = !DEMO; draw(); status();
 }
 function status() {
-  const n = [...FILES.values()].filter((f) => !f.off).length, hm = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`, btn = '<button type="button" class="go" id="bSync">새로 온 파일 확인</button>';
-  let t = `받은 파일 ${n}개. `;
-  if (!DIR) t += "받은 파일을 모아 둔 폴더를 이 화면에 한 번 끌어다 놓으면, 새 파일이 저절로 들어옵니다.";
-  else if (DIR.state === 'ok') t += `'${esc(DIR.name)}' 폴더에 새 파일을 넣으면 저절로 나옵니다. (${hm(DIR.at)} 확인)`;
-  else if (DIR.state === 'lost') t += `'${esc(DIR.name)}' 폴더를 찾을 수 없습니다. 폴더를 다시 끌어다 놓아 주세요. 지금까지 받은 것은 그대로 있습니다.`;
-  else if (DIR.state === 'denied') t = btn + `<span>'허용'을 눌러야 '${esc(DIR.name)}' 폴더를 볼 수 있습니다. 묻는 창이 안 나오면 폴더를 다시 끌어다 놓아 주세요.</span>`;
-  else t = btn + `<span>받은 파일 ${n}개까지 본 화면입니다. 단추를 누르고 묻는 창이 나오면 '허용'을 누르세요.</span>`;
-  if (!SAVED) t += ' <b style="color:var(--red)">이 컴퓨터에서는 저장이 막혀 있어, 창을 닫으면 다시 넣어야 합니다.</b>';
+  const n = [...FILES.values()].filter((f) => !f.off).length, hm = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`, btn = '<button type="button" class="go" id="bSync">신규 파일 확인</button>';
+  let t = `등록 파일 ${n}건. `;
+  if (!DIR) t += "추가 등록은 우측 상단 '제출 파일 등록'을 이용하거나 파일을 이 화면에 끌어다 놓으십시오.";
+  else if (DIR.state === 'ok') t += `'${esc(DIR.name)}' 폴더와 연결됨. 신규 파일은 자동으로 등록됩니다. (${hm(DIR.at)} 확인)`;
+  else if (DIR.state === 'lost') t += `'${esc(DIR.name)}' 폴더를 찾을 수 없습니다. 폴더를 다시 연결하십시오. 기존 등록 자료는 유지됩니다.`;
+  else if (DIR.state === 'denied') t = btn + `<span>'허용'을 선택해야 '${esc(DIR.name)}' 폴더의 신규 파일을 등록할 수 있습니다. 확인 창이 표시되지 않으면 폴더를 다시 연결하십시오.</span>`;
+  else t = btn + `<span>등록 파일 ${n}건 기준 화면입니다. 버튼을 클릭한 후 확인 창에서 '허용'을 선택하십시오.</span>`;
+  if (!SAVED) t += ' <b style="color:var(--red)">이 PC는 브라우저 저장이 차단되어 있어, 창을 닫으면 다시 등록해야 합니다.</b>';
   $('stat').innerHTML = t; if ($('bSync')) $('bSync').onclick = () => refresh(true);
 }
 // 사업장 목록: 따로 적어 두지 않았으면 지금까지 낸 곳
@@ -300,11 +317,18 @@ function calc(mon) {
   // 일일점검: 날짜별
   const cal = {};
   for (const r of RAW) if (r.양식 === 'F07' && r.구분 === '일별' && r.기간 === mon && r.사업장코드) { const n = +String(r.항목코드).slice(1), c = (cal[r.사업장코드] ??= {}); c[n] = Math.max(c[n] || 0, r.값); }
-  const board = sites.map((s) => heads.map((d) => {
+  // 사업장이 월간보고에 '해야 하는 횟수'를 적었고 그만큼 했으면 빠진 날이 없는 것이다(주말에 쉬는 곳)
+  const num = (s, c) => { const r = RAW.find((x) => x.양식 === 'F09' && x.사업장코드 === s.key && x.기간 === mon && x.항목코드 === c); return r ? +r.값 : 0; };
+  const holes = sites.map((s) => {
+    const c = cal[s.key], ds = Object.keys(c || {}).map(Number); if (!ds.length || (num(s, 'dailyExpected') && num(s, 'dailySubmitted') >= num(s, 'dailyExpected'))) return [];
+    const to = today > heads.find((d) => d.col === 'F07').due ? days : Math.max(...ds);        // 마감 전이면 마지막으로 적은 날까지만 본다
+    return Array.from({ length: to }, (_, i) => i + 1).filter((d) => !c[d]);
+  });
+  const board = sites.map((s, i) => heads.map((d) => {
     if (!d.on || (skip[s.key] || []).includes(d.col)) return ['—', 'off'];
-    if (d.col === 'F07') { const n = Object.keys(cal[s.key] || {}).length; if (n) return n >= days ? ['제출', 'ok'] : [`${days}일 중 ${n}일`, 'mid']; }
+    if (d.col === 'F07') { const n = Object.keys(cal[s.key] || {}).length; if (n) return n >= days || (today > d.due && !holes[i].length) ? ['제출', 'ok'] : [`${days}일 중 ${n}일`, 'mid']; }
     else if (has.has([d.form, s.key, d.key].join('|'))) return ['제출', 'ok'];
-    return today <= d.due ? ['마감 전', 'off'] : ['안 냄', 'no'];
+    return today <= d.due ? ['마감 전', 'off'] : ['미제출', 'no'];
   }));
   // 조치
   const acts = RAW.filter((r) => (r.구분 === '점검' || r.구분 === '조치') && (r.판정 === '주의' || r.판정 === '불량')).map((r) => {
@@ -326,12 +350,37 @@ function calc(mon) {
   const group = new Map();
   for (const r of RAW) { const k = r.양식 + '|' + r.문서키 + '|' + r.파일명; group.has(k) ? group.get(k).push(r) : group.set(k, [r]); }
   const docs = [...group.values()].map((rows) => ({ rows, m: rows.find((r) => r.구분 === 'META') })).filter(({ m }) => m && m.양식 !== '표지' && m.양식 !== 'F07' && String(m.기준일 || '').startsWith(mon))
-    .map(({ rows, m }) => ({ rows, form: m.양식, name: m.양식명, site: m.사업장명 || '(이름 없음)', date: m.기준일, who: m.작성자, file: m.파일명, hot: m.양식 === 'F04' || m.양식 === 'F10', text: brief(m.양식, rows) }))
+    .map(({ rows, m }) => ({ rows, form: m.양식, name: m.양식명, site: m.사업장명 || '(이름 없음)', key: m.사업장코드, id: m.문서키, date: m.기준일, who: m.작성자, file: m.파일명, hot: m.양식 === 'F04' || m.양식 === 'F10', text: brief(m.양식, rows) }))
     .sort((a, b) => b.hot - a.hot || a.date.localeCompare(b.date) || a.site.localeCompare(b.site));
   const known = new Set(sites.map((s) => s.key));
   const strange = [...new Map(meta.filter((r) => r.사업장코드 && !known.has(r.사업장코드)).map((r) => [r.사업장코드, r.사업장명])).values()];
   const empty = [...new Set(meta.filter((r) => blank(r.사업장코드) || blank(r.기준일)).map((r) => r.파일명))];
-  return { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty, docs };
+  const o = { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty, docs, holes };
+  o.todo = todo(o); return o;
+}
+// ---------------------------------------------------------------- 지금 할 일: 사업장마다 말로 풀어 쓴다
+const seenKey = (d) => d.id + '|' + d.text;
+function todo(o) {
+  const seen = store.get('seen', []), dayList = (l) => l.length > 8 ? `${l.slice(0, 6).map((d) => d + '일').join(', ')} 외` : l.map((d) => d + '일').join(', ');
+  return o.sites.map((s, i) => {
+    const ask = [], late = o.board[i].map((c, j) => c[1] === 'no' ? o.heads[j] : null).filter(Boolean), whole = late.some((d) => d.col === '표지');
+    if (whole) ask.push(`${o.M}월 안전장부 미제출`);
+    for (const d of late) if (d.col !== '표지' && !(whole && d.unit === '월')) ask.push(`${d.unit === '월' ? d.label : `${d.show} ${d.label}`} 미제출`);
+    if (o.holes[i].length) ask.push(`일일점검 미실시 ${o.holes[i].length}일: ${dayList(o.holes[i])}`);
+    const fix = o.acts.filter((a) => a.late && keyOf(a.site) === s.key);
+    for (const a of fix.slice(0, 4)) ask.push(`미완료 조치: ${String(a.note || a.item || a.form).replace(/^\[[^\]]+\] |^\d+\. /, '')} (${a.at.getMonth() + 1}/${a.at.getDate()} 발생, 기한 ${a.late}일 경과)`);
+    if (fix.length > 4) ask.push(`그 외 미완료 조치 ${fix.length - 4}건`);
+    const news = o.docs.map((d, n) => ({ d, n })).filter(({ d }) => d.hot && d.key === s.key && !seen.includes(seenKey(d)));
+    return { i, s, ask, news, n: ask.length + news.length };
+  }).filter((x) => x.n).sort((a, b) => b.news.length - a.news.length || b.ask.length - a.ask.length || a.s.name.localeCompare(b.s.name));
+}
+const letter = (x) => `[안전경영지원실] ${OUT.M}월 안전보건 서류 보완 요청\n사업장: ${x.s.name}\n\n${x.ask.map((t, k) => `${k + 1}. ${t}`).join('\n')}\n\n위 사항을 확인하시어 보완한 파일을 제출하여 주시기 바랍니다.`;
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); } catch {
+    const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove();
+    if (!ok) return toast('복사하지 못했습니다. 화면의 내용을 직접 입력하십시오.');
+  }
+  toast('요청 문구를 복사했습니다. 메신저나 메일에 붙여 넣으십시오. (Ctrl+V)');
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -339,35 +388,45 @@ function draw() {
   const o = OUT = calc(MON), wd = '일월화수목금토', md = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일까지`;
   $('mName').textContent = `${o.Y}년 ${o.M}월`;
   const w = [];
-  if (BAD.length) w.push(`<div>못 연 파일: ${BAD.map(esc).join(', ')} — 암호가 걸렸거나 다른 파일입니다. 사업장에 다시 받으세요.</div>`);
-  if (NONE.length) w.push(`<div>적은 내용이 없는 파일: ${NONE.map(esc).join(', ')}</div>`);
-  if (o.empty.length) w.push(`<div>사업장명이나 날짜를 안 적은 파일: ${o.empty.map(esc).join(', ')}</div>`);
-  if (o.strange.length) w.push(`<div>목록에 없는 사업장: ${o.strange.map(esc).join(', ')} <button type="button" id="addS">목록에 넣기</button><br>이름을 다르게 적은 것이면, 그 사업장에 목록과 같은 이름으로 적어 달라고 하세요.</div>`);
+  if (BAD.length) w.push(`<div>열람 불가 파일: ${BAD.map(esc).join(', ')} — 암호 설정 또는 지정 양식이 아닌 파일입니다. 사업장에 재제출을 요청하십시오.</div>`);
+  if (NONE.length) w.push(`<div>기재 내용이 없는 파일: ${NONE.map(esc).join(', ')}</div>`);
+  if (o.empty.length) w.push(`<div>사업장명 또는 날짜 미기재 파일: ${o.empty.map(esc).join(', ')}</div>`);
+  if (o.strange.length) w.push(`<div>미등록 사업장: ${o.strange.map(esc).join(', ')} <button type="button" id="addS">목록에 추가</button><br>사업장명 표기가 다른 경우, 목록과 동일한 명칭으로 수정하여 재제출하도록 요청하십시오.</div>`);
   $('warn').hidden = !w.length; $('warn').innerHTML = w.join('');
   if (o.strange.length) $('addS').onclick = () => { store.set('list', [...siteList(), ...o.strange.map((n) => ({ name: String(n).trim() }))]); draw(); };
   const lack = o.board.flat().filter((c) => c[1] === 'no').length, over = o.acts.filter((a) => a.late).length, hot = o.docs.filter((d) => d.hot).length, came = o.sites.filter((s) => RAW.some((r) => r.구분 === 'META' && r.사업장코드 === s.key && String(r.기준일).startsWith(MON))).length;
-  const holes = o.sites.reduce((n, s) => { const c = o.cal[s.key]; if (!c) return n; for (let d = 1; d <= o.days; d++) if (!c[d] && new Date(o.Y, o.M - 1, d) < o.today) n++; return n; }, 0);
-  const tile = (to, name, num, unit, bad, badT, okT) => `<button type="button" data-to="${to}">${name}<b>${num}<small>${unit}</small></b><i class="${bad ? 'no' : 'ok'}">${bad ? badT : okT}</i></button>`;
-  $('tiles').innerHTML = tile('s1', '이달에 낸 사업장', came, ` / ${o.sites.length}곳`, came < o.sites.length, `${o.sites.length - came}곳 아직`, '모두 냄') + tile('s1', '마감 지나고 안 낸 것', lack, '개', lack, '확인 필요', '없음') +
-    tile('s2', '일일점검 빠진 날', holes, '일', holes, '확인 필요', '없음') + tile('s3', '기한 지난 고칠 것', over, '건', over, '확인 필요', '없음') + tile('s5', '사고·작업중지', hot, '건', hot, '내용 보기', '없음');
-  document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => $(b.dataset.to).scrollIntoView({ behavior: 'smooth' }); });
-  const red = o.board.flat().filter((c) => c[1] === 'no').length;
-  $('d1').textContent = red ? `안 낸 것이 ${red}개 있습니다. 빨간 칸을 누르면 담당자가 나옵니다.` : '지금까지 마감된 것은 모두 받았습니다.';
-  if (!store.get('list', null)) $('d1').textContent += " 한 번도 안 낸 곳까지 보려면 위 '사업장 목록'에 전체 사업장을 적어 두세요.";
-  $('t1').innerHTML = `<table><tr><th class="name">사업장</th>${o.heads.map((d) => `<th>${d.label}<small>${d.on ? d.show : ''}</small><small>${d.on ? md(d.due) : '여름만'}</small></th>`).join('')}</tr>` +
+  const holes = o.holes.reduce((n, l) => n + l.length, 0);
+  const tile = (to, name, num, unit, bad) => `<button type="button" data-to="${to}" class="${bad ? 'bad' : ''}">${name}<b>${num}<small>${unit}</small></b></button>`;
+  $('tiles').innerHTML = tile('s1', '당월 제출 사업장', came, ` / ${o.sites.length}개소`, came < o.sites.length) + tile('s1', '기한 경과 미제출', lack, '건', lack) +
+    tile('s2', '일일점검 미실시', holes, '일', holes) + tile('s3', '기한 경과 조치', over, '건', over) + tile('s5', '사고·작업중지', hot, '건', hot);
+  document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => { const x = $(b.dataset.to); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ behavior: 'smooth' }); }; });
+  const due = o.heads[0].due, early = o.today <= due, dueT = `${due.getMonth() + 1}월 ${due.getDate()}일`;
+  $('head').textContent = o.todo.length ? `조치 필요 사업장 ${o.todo.length}개소` : '조치 필요 사업장 없음';
+  $('d0').innerHTML = (o.todo.length ? "'요청 문구 복사'를 클릭한 후 해당 사업장에 메신저나 메일로 전달하십시오." : early ? `${o.M}월 제출 기한: ${dueT} · 현재 ${came}개소 제출` : `${o.M}월 대상 사업장 제출 완료, 기한 경과 조치 없음`) +
+    (store.get('list', null) ? '' : `<br>제출 이력이 없는 사업장은 표시되지 않습니다. <button type="button" class="txt" id="addL" style="min-height:0;padding:0">전체 사업장 등록</button>`);
+  if ($('addL')) $('addL').onclick = () => $('bSites').click();
+  $('todo').innerHTML = o.todo.map((x, k) => `<div class="card${x.news.length || o.board[x.i].some((c) => c[1] === 'no') ? '' : ' soft'}"><div class="who"><h3>${esc(x.s.name)}</h3><span>${esc([x.s.who, x.s.tel].filter(Boolean).join(' '))}</span></div><ul>` +
+    x.news.map(({ d, n }) => `<li><b style="color:var(--red)">${d.date.slice(5, 7) * 1}월 ${d.date.slice(8) * 1}일 ${d.form === 'F04' ? '재해·사고 보고' : '작업중지권 행사 보고'} 접수</b><button type="button" data-news="${n}">내용 보기</button></li>`).join('') + x.ask.map((t) => `<li>${esc(t)}</li>`).join('') +
+    `</ul>${x.ask.length ? `<button type="button" class="go" data-say="${k}">요청 문구 복사</button>` : ''}</div>`).join('');
+  document.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => copy(letter(OUT.todo[b.dataset.say])); });
+  document.querySelectorAll('[data-news]').forEach((b) => { b.onclick = () => { const d = OUT.docs[b.dataset.news]; doc(d); store.set('seen', [...store.get('seen', []), seenKey(d)]); $('dDoc').onclose = () => { $('dDoc').onclose = null; draw(); }; }; });
+  $('d1').textContent = lack ? '적색: 기한 경과 미제출 (클릭 시 담당자 확인)' : '기한이 도래한 서류는 모두 제출되었습니다.';
+  $('t1').innerHTML = `<table><tr><th class="name">사업장</th>${o.heads.map((d) => `<th>${d.label}<small>${d.on ? d.show : ''}</small><small>${d.on ? md(d.due) : '4~9월'}</small></th>`).join('')}</tr>` +
     o.sites.map((s, i) => `<tr><td class="name">${esc(s.name)}</td>${o.board[i].map(([t, c], j) => `<td class="${c}${o.heads[j].col !== '표지' && o.heads[j].on ? ' can' : ''}" ${o.heads[j].col !== '표지' && o.heads[j].on ? `tabindex="0" data-c="${i},${j}"` : c === 'no' ? `tabindex="0" data-c="${i},${j}"` : ''}>${t}</td>`).join('')}</tr>`).join('') + '</table>';
   const dl = Array.from({ length: o.days }, (_, i) => i + 1), dow = (d) => new Date(o.Y, o.M - 1, d).getDay();
   $('t2').innerHTML = `<table class="cal"><tr><th class="name">사업장</th>${dl.map((d) => `<th class="${dow(d) === 0 ? 'sun' : dow(d) === 6 ? 'sat' : ''}">${d}<small>${wd[dow(d)]}</small></th>`).join('')}<th>합계</th></tr>` +
-    o.sites.map((s, i) => [s, i]).filter(([, i]) => o.board[i][1][0] !== '—').map(([s]) => { const c = o.cal[s.key] || {}, n = Object.keys(c).length;
-      return `<tr><td class="name">${esc(s.name)}</td>${dl.map((d) => c[d] ? (c[d] >= 100 ? '<td class="mid">!</td>' : '<td class="ok">○</td>') : `<td class="${n && new Date(o.Y, o.M - 1, d) < o.today ? 'no' : ''}"></td>`).join('')}<td><b>${n}일</b></td></tr>`; }).join('') + '</table>';
+    o.sites.map((s, i) => [s, i]).filter(([, i]) => o.board[i][1][0] !== '—').map(([s, i]) => { const c = o.cal[s.key] || {}, n = Object.keys(c).length;
+      return `<tr><td class="name">${esc(s.name)}</td>${dl.map((d) => c[d] ? (c[d] >= 100 ? '<td class="mid">!</td>' : '<td class="ok">○</td>') : `<td class="${o.holes[i].includes(d) ? 'no' : ''}"></td>`).join('')}<td><b>${n}일</b></td></tr>`; }).join('') + '</table>';
+  $('m2').textContent = holes ? `미실시 ${holes}일` : '미실시 없음';
   const open = o.acts.filter((a) => a.st !== '완료'), late = open.filter((a) => a.st === '기한 지남').length;
-  $('d3').textContent = open.length ? `${open.length}건 가운데 ${late}건이 기한을 넘겼습니다. 기한은 불량이면 하루, 주의면 7일입니다. 고친 것 ${o.acts.length - open.length}건은 엑셀로 저장하면 같이 나옵니다.` : '';
-  $('t3').innerHTML = open.length ? `<table><tr><th class="name">사업장</th><th>생긴 날</th><th>어디서</th><th>항목</th><th>정도</th><th>무슨 문제</th><th>기한</th><th>상태</th></tr>` +
-    open.map((a) => `<tr><td class="name">${esc(a.site)}</td><td>${ymd(a.at)}</td><td>${esc(a.form)}</td><td class="txt">${esc(a.item)}</td><td class="${a.judge === '불량' ? 'no' : 'mid'}">${a.judge}</td><td class="txt">${esc(a.note)}</td><td>${ymd(a.due)}</td><td class="${a.late ? 'no' : 'mid'}">${a.late ? a.late + '일 지남' : '아직 기한 전'}</td></tr>`).join('') + '</table>' : '<div class="done">안 고친 것이 없습니다.</div>';
-  $('d5').textContent = o.docs.length ? `${o.docs.length}장 왔습니다. 줄을 누르면 적은 내용이 모두 나옵니다. 일일점검은 위 날짜 표에 있습니다.` : '';
-  $('t5').innerHTML = o.docs.length ? `<table><tr><th class="name">사업장</th><th>날짜</th><th>양식</th><th>내용</th><th>작성자</th></tr>` + o.docs.map((d, i) => `<tr class="can${d.hot ? ' hot' : ''}" tabindex="0" data-doc="${i}" data-form="${esc(d.form)}"><td class="name">${esc(d.site)}</td><td>${esc(d.date)}</td><td>${esc(d.name)}</td><td class="txt">${esc(d.text)}</td><td>${esc(d.who)}</td></tr>`).join('') + '</table>' : '<div class="done">이번 달에 온 양식이 없습니다.</div>';
+  $('m3').textContent = open.length ? `${open.length}건 (기한 경과 ${late}건)` : '없음'; $('m5').textContent = o.docs.length ? `${o.docs.length}건` : '없음';
+  $('d3').textContent = open.length ? `미완료 ${open.length}건 중 기한 경과 ${late}건. 조치 기한: 불량 1일, 주의 7일. 완료 ${o.acts.length - open.length}건은 엑셀 저장 시 포함됩니다.` : '';
+  $('t3').innerHTML = open.length ? `<table><tr><th class="name">사업장</th><th>발생일</th><th>출처</th><th>점검 항목</th><th>판정</th><th>이상 내용</th><th>조치 기한</th><th>상태</th></tr>` +
+    open.map((a) => `<tr><td class="name">${esc(a.site)}</td><td>${ymd(a.at)}</td><td>${esc(a.form)}</td><td class="txt">${esc(a.item)}</td><td class="${a.judge === '불량' ? 'no' : 'mid'}">${a.judge}</td><td class="txt">${esc(a.note)}</td><td>${ymd(a.due)}</td><td class="${a.late ? 'no' : 'mid'}">${a.late ? a.late + '일 경과' : '기한 내'}</td></tr>`).join('') + '</table>' : '<div class="done">미완료 조치가 없습니다.</div>';
+  $('d5').textContent = o.docs.length ? `행을 클릭하면 기재 내용 전체를 확인할 수 있습니다.` : '';
+  $('t5').innerHTML = o.docs.length ? `<table><tr><th class="name">사업장</th><th>날짜</th><th>양식</th><th>내용</th><th>작성자</th></tr>` + o.docs.map((d, i) => `<tr class="can${d.hot ? ' hot' : ''}" tabindex="0" data-doc="${i}" data-form="${esc(d.form)}"><td class="name">${esc(d.site)}</td><td>${esc(d.date)}</td><td>${esc(d.name)}</td><td class="txt">${esc(d.text)}</td><td>${esc(d.who)}</td></tr>`).join('') + '</table>' : '<div class="done">당월 접수 서류가 없습니다.</div>';
   document.querySelectorAll('[data-doc]').forEach((tr) => { tr.onclick = () => doc(OUT.docs[tr.dataset.doc]); tr.onkeydown = (e) => { if (e.key === 'Enter') tr.click(); }; });
-  $('h4').textContent = `${o.Y}년 달마다 몇 건`;
+  $('h4').textContent = `${o.Y}년 월별 실적`;
   $('t4').innerHTML = `<table><tr><th class="name">구분</th>${dl.slice(0, 12).map((m) => `<th>${m}월</th>`).join('')}<th>합계</th></tr>` + o.year.map(([l, ...n]) => `<tr><td class="name">${l}</td>${n.map((x) => `<td class="${x ? '' : 'off'}">${x || '·'}</td>`).join('')}<td><b>${n.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('') + '</table>';
   document.querySelectorAll('[data-c]').forEach((td) => { td.onclick = () => cell(...td.dataset.c.split(',').map(Number)); td.onkeydown = (e) => { if (e.key === 'Enter') td.click(); }; });
 }
@@ -375,10 +434,10 @@ function doc(d) {
   const line = (k, v) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`, some = (g) => d.rows.filter((r) => g.includes(r.구분));
   let h = '<table>' + some(['기본', '요약']).filter((r) => !(String(r.항목코드).endsWith('.주의불량') && !+r.값)).map((r) => line(r.항목명, esc(r.값))).join('') + '</table>';
   const judged = some(['점검', '조치']);
-  if (judged.length) h += '<h3>점검 결과</h3><table class="many"><tr><th>항목</th><th>판정</th><th>무슨 문제</th><th>어떻게 했나</th><th>고친 날</th></tr>' + judged.map((r) => `<tr><td>${esc(r.항목명)}</td><td class="${{ 불량: 'no', 주의: 'mid', 양호: 'ok' }[r.판정] || ''}">${esc(r.판정)}</td><td>${esc(r.비고)}</td><td>${esc(r.조치내용)}</td><td>${esc(r.조치완료일)}</td></tr>`).join('') + '</table>';
+  if (judged.length) h += '<h3>점검 결과</h3><table class="many"><tr><th>항목</th><th>판정</th><th>이상 내용</th><th>조치 내용</th><th>조치 완료일</th></tr>' + judged.map((r) => `<tr><td>${esc(r.항목명)}</td><td class="${{ 불량: 'no', 주의: 'mid', 양호: 'ok' }[r.판정] || ''}">${esc(r.판정)}</td><td>${esc(r.비고)}</td><td>${esc(r.조치내용)}</td><td>${esc(r.조치완료일)}</td></tr>`).join('') + '</table>';
   const tabs = new Map();
   for (const r of some(['표', '목록'])) {
-    const cut = r.구분 === '표' ? String(r.항목명).indexOf(' · ') : -1, name = r.구분 === '목록' ? '적은 줄' : cut < 0 ? '표' : r.항목명.slice(0, cut), col = cut < 0 ? r.항목명 : r.항목명.slice(cut + 3);
+    const cut = r.구분 === '표' ? String(r.항목명).indexOf(' · ') : -1, name = r.구분 === '목록' ? '기재 내역' : cut < 0 ? '표' : r.항목명.slice(0, cut), col = cut < 0 ? r.항목명 : r.항목명.slice(cut + 3);
     if (!tabs.has(name)) tabs.set(name, { cols: [], rows: new Map() });
     const t = tabs.get(name); if (!t.cols.includes(col)) t.cols.push(col);
     if (!t.rows.has(r.순번)) t.rows.set(r.순번, {});
@@ -390,8 +449,8 @@ function doc(d) {
 function cell(i, j) {
   const s = OUT.sites[i], d = OUT.heads[j], skip = store.get('skip', {}), off = (skip[s.key] || []).includes(d.col);
   $('cT').textContent = `${s.name} — ${d.label}`;
-  $('cP').textContent = `${OUT.board[i][j][0] === '—' ? '이 양식은 안 내는 곳으로 되어 있습니다.' : OUT.board[i][j][0]}  ${[s.who, s.tel].filter(Boolean).join('  ') || (off ? '' : "담당자는 '사업장 목록'에 적어 두면 여기에 나옵니다.")}`;
-  $('cOk').hidden = d.col === '표지'; $('cOk').textContent = off ? '다시 받기로 하기' : '이 사업장은 이 양식을 안 냅니다';
+  $('cP').textContent = `${OUT.board[i][j][0] === '—' ? '제출 대상에서 제외된 서류입니다.' : OUT.board[i][j][0]}  ${[s.who, s.tel].filter(Boolean).join('  ') || (off ? '' : "담당자 정보는 '설정 → 사업장 목록'에서 등록할 수 있습니다.")}`;
+  $('cOk').hidden = d.col === '표지'; $('cOk').textContent = off ? '제출 대상으로 변경' : '제출 대상에서 제외';
   $('cOk').onclick = () => { const l = new Set(skip[s.key] || []); off ? l.delete(d.col) : l.add(d.col); skip[s.key] = [...l]; store.set('skip', skip); $('dCell').close(); draw(); };
   $('dCell').showModal();
 }
@@ -423,28 +482,36 @@ function xlsx(sheets) {
 function save() {
   const o = OUT, dl = Array.from({ length: o.days }, (_, i) => i + 1);
   const blob = xlsx([
-    { name: '누가 안 냈나', w: [22, 10, 15, ...o.heads.map(() => 13)], rows: [['사업장', '담당자', '전화', ...o.heads.map((d) => `${d.label} ${d.on ? d.show : ''}`)], ...o.sites.map((s, i) => [s.name, s.who || '', s.tel || '', ...o.board[i]])] },
+    { name: '서류 제출 현황', w: [22, 10, 15, ...o.heads.map(() => 13)], rows: [['사업장', '담당자', '전화', ...o.heads.map((d) => `${d.label} ${d.on ? d.show : ''}`)], ...o.sites.map((s, i) => [s.name, s.who || '', s.tel || '', ...o.board[i]])] },
     { name: '일일점검', w: [22, ...dl.map(() => 4), 7], rows: [['사업장', ...dl, '합계'], ...o.sites.map((s) => { const c = o.cal[s.key] || {}; return [s.name, ...dl.map((d) => c[d] ? (c[d] >= 100 ? ['!', 'mid'] : ['○', 'ok']) : ''), Object.keys(c).length]; })] },
-    { name: '고칠 것', w: [20, 12, 14, 34, 8, 34, 24, 12, 12, 12, 10, 26], rows: [['사업장', '생긴 날', '어디서', '항목', '정도', '무슨 문제', '어떻게 했나', '기한', '고친 날', '상태', '지난 날수', '파일'], ...o.acts.map((a) => [a.site, ymd(a.at), a.form, a.item || '', [a.judge, a.judge === '불량' ? 'no' : 'mid'], a.note ?? '', a.act ?? '', ymd(a.due), a.done ?? '', [a.st, { 완료: 'ok', '기한 지남': 'no', 진행중: 'mid' }[a.st]], a.late ?? '', a.file])] },
-    { name: '이번 달에 온 양식', w: [20, 12, 24, 60, 12, 26], rows: [['사업장', '날짜', '양식', '내용', '작성자', '파일'], ...o.docs.map((d) => [d.site, d.date, d.name, d.text, d.who || '', d.file])] },
-    { name: '적은 내용 전부', w: [20, 12, 22, 34, 44, 8, 30, 30, 12], rows: [['사업장', '날짜', '양식', '항목', '적은 것', '판정', '무슨 문제', '어떻게 했나', '고친 날'], ...o.docs.flatMap((d) => d.rows.filter((r) => r.구분 !== 'META').map((r) => [d.site, d.date, d.name, r.항목명 ?? '', r.값 ?? '', r.판정 ?? '', r.비고 ?? '', r.조치내용 ?? '', r.조치완료일 ?? '']))] },
-    { name: `${o.Y}년 건수`, w: [18, ...Array(13).fill(7)], rows: [['구분', ...dl.slice(0, 12).map((m) => m + '월'), '합계'], ...o.year.map(([l, ...n]) => [l, ...n, n.reduce((a, b) => a + b, 0)])] },
+    { name: '조치 현황', w: [20, 12, 14, 34, 8, 34, 24, 12, 12, 12, 10, 26], rows: [['사업장', '발생일', '출처', '점검 항목', '판정', '이상 내용', '조치 내용', '조치 기한', '조치 완료일', '상태', '경과 일수', '파일'], ...o.acts.map((a) => [a.site, ymd(a.at), a.form, a.item || '', [a.judge, a.judge === '불량' ? 'no' : 'mid'], a.note ?? '', a.act ?? '', ymd(a.due), a.done ?? '', [a.st === '기한 지남' ? '기한 경과' : a.st, { 완료: 'ok', '기한 지남': 'no', 진행중: 'mid' }[a.st]], a.late ?? '', a.file])] },
+    { name: '당월 접수 서류', w: [20, 12, 24, 60, 12, 26], rows: [['사업장', '날짜', '양식', '내용', '작성자', '파일'], ...o.docs.map((d) => [d.site, d.date, d.name, d.text, d.who || '', d.file])] },
+    { name: '기재 내용 전체', w: [20, 12, 22, 34, 44, 8, 30, 30, 12], rows: [['사업장', '날짜', '양식', '항목', '기재 내용', '판정', '이상 내용', '조치 내용', '조치 완료일'], ...o.docs.flatMap((d) => d.rows.filter((r) => r.구분 !== 'META').map((r) => [d.site, d.date, d.name, r.항목명 ?? '', r.값 ?? '', r.판정 ?? '', r.비고 ?? '', r.조치내용 ?? '', r.조치완료일 ?? '']))] },
+    { name: `${o.Y}년 월별 실적`, w: [18, ...Array(13).fill(7)], rows: [['구분', ...dl.slice(0, 12).map((m) => m + '월'), '합계'], ...o.year.map(([l, ...n]) => [l, ...n, n.reduce((a, b) => a + b, 0)])] },
   ]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전 대시보드 ${MON}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전보건 현황 ${MON}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
 }
 
 // ---------------------------------------------------------------- 단추
 const move = (n) => { const [y, m] = MON.split('-').map(Number), d = new Date(y, m - 1 + n, 1); MON = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; draw(); };
 $('mPrev').onclick = () => move(-1); $('mNext').onclick = () => move(1);
 $('bXls').onclick = save; $('bPrint').onclick = () => print();
-$('bAgain').onclick = start; $('bBack').onclick = show;
+let shut = []; addEventListener('beforeprint', () => { shut = [...document.querySelectorAll('details.sec:not([open])')]; shut.forEach((d) => { d.open = true; }); }); addEventListener('afterprint', () => shut.forEach((d) => { d.open = false; }));
+$('bAgain').onclick = () => $('fFiles').click(); $('bSet').onclick = () => $('dSet').showModal(); $('setNo').onclick = () => $('dSet').close();
+const other = (f) => () => { $('dSet').close(); f(); };                    // 설정 창에서 다른 창으로
+function demo() {
+  DEMO = { list: [{ name: '강남 오피스타워', who: '김안전', tel: '010-0000-0001' }, { name: '여의도 금융센터', who: '이보건', tel: '010-0000-0002' }, { name: '잠실 물류센터', who: '최점검', tel: '010-0000-0003' }, { name: '판교 연구소', who: '박현장', tel: '010-0000-0004' }], skip: {}, seen: [] };
+  RAW = SAMPLE.flatMap(([f, rows]) => rows.map((r) => ({ ...Object.fromEntries(COLS.map((c, i) => [c, r[i] ?? null])), 파일명: f }))); BAD = []; NONE = []; MON = '2026-11'; show(); scrollTo(0, 0);
+}
+$('bDemo').onclick = demo; $('bDemoX').onclick = () => { DEMO = false; MON = ''; rebuild(); show(); };
 async function take(l) {                                                    // 손으로 넣은 파일
   const got = await add(l.map((file) => ({ file })));
-  if (!got.total) { if ($('view').hidden) say('엑셀 파일을 못 찾았습니다', '사업장에서 받은 .xlsx 파일이나, 그 파일이 든 폴더를 놓아 주세요.'); else { status(); toast('엑셀 파일을 못 찾았습니다'); } return; }
-  if (!$('view').hidden) toast(got.names.length ? `파일 ${got.names.length}개를 넣었습니다` : '이미 들어 있는 파일입니다');
+  if (!got.total) { if ($('view').hidden) say('등록할 엑셀 파일이 없습니다', '사업장에서 접수한 .xlsx 파일 또는 해당 파일이 있는 폴더를 선택하십시오.'); else { status(); toast('등록할 엑셀 파일이 없습니다'); } return; }
+  if (!$('view').hidden) toast(got.names.length ? `파일 ${got.names.length}건을 등록했습니다` : '이미 등록된 파일입니다');
   show();
 }
 for (const id of ['fFiles', 'fDir']) $(id).onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; take(l); };
+$('bDir2').onclick = other(() => $('bDir').click());
 $('bDir').onclick = async () => {
   if (!window.showDirectoryPicker) return $('fDir').click();
   let h; try { h = await showDirectoryPicker({ id: 'hds', mode: 'read' }); } catch (e) { if (e.name !== 'AbortError') $('fDir').click(); return; }
@@ -453,18 +520,29 @@ $('bDir').onclick = async () => {
 async function linked(h) {
   while (SYNCING) await new Promise((r) => setTimeout(r, 100));
   await link(h); const got = await refresh(true);
-  if (got && !got.total && !FILES.size) say('이 폴더에는 아직 엑셀 파일이 없습니다', '폴더는 기억해 두었습니다. 받은 파일을 이 폴더에 넣으면 저절로 나옵니다.'); else show();
+  if (got && !got.total && !FILES.size) say('연결한 폴더에 엑셀 파일이 없습니다', '폴더 연결은 완료되었습니다. 이 폴더에 파일을 저장하면 자동으로 등록됩니다.'); else show();
 }
 function files() {
   const l = [...FILES.values()].sort((a, b) => b.mtime - a.mtime), nm = (f) => (f.rows.find((r) => !blank(r.사업장명)) || {}).사업장명 || '';
-  $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장한 날</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '못 연 파일' : esc(nm(f)) || '이름 없음'}</td><td>${ymd(new Date(f.mtime))}</td><td><button type="button" data-f="${i}">${f.off ? '다시 넣기' : '빼기'}</button></td></tr>`).join('') + '</table>';
+  $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장일</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '열람 불가' : esc(nm(f)) || '미기재'}</td><td>${ymd(new Date(f.mtime))}</td><td><button type="button" data-f="${i}">${f.off ? '복원' : '제외'}</button></td></tr>`).join('') + '</table>';
   $('lFiles').querySelectorAll('[data-f]').forEach((b) => { b.onclick = async () => { const f = l[b.dataset.f]; f.off = !f.off; await db('files', 'readwrite', (t) => t.put(f)); rebuild(); if (!$('view').hidden) { draw(); status(); } files(); }; });
 }
-$('bFiles').onclick = () => { files(); $('dFiles').showModal(); }; $('fNo').onclick = () => $('dFiles').close();
-$('fClear').onclick = async () => { if (confirm('화면에서 모두 비울까요? 폴더에 있는 원래 파일은 지워지지 않습니다.')) { $('dFiles').close(); await clearAll(); } };
-$('bSites').onclick = () => { $('tSites').value = siteList().map((s) => [s.name, s.who, s.tel].filter(Boolean).join(', ')).join('\n'); $('dSites').showModal(); };
+$('bFiles').onclick = other(() => { files(); $('dFiles').showModal(); }); $('fNo').onclick = () => $('dFiles').close();
+$('fClear').onclick = async () => { if (confirm('등록된 자료를 모두 삭제하시겠습니까? 원본 파일은 삭제되지 않습니다.')) { $('dFiles').close(); await clearAll(); } };
+// 사업장 목록: 칸 세 개짜리 줄. 엑셀에서 여러 줄을 복사해 붙여도 줄마다 들어간다
+const siteRows = (l) => { $('lSites').innerHTML = '<table><tr><th>사업장명</th><th>담당자</th><th>연락처</th><th></th></tr>' + l.map((s) => `<tr>${[s.name, s.who, s.tel].map((v) => `<td><input value="${esc(v)}"></td>`).join('')}<td><button type="button" class="del">삭제</button></td></tr>`).join('') + '</table>'; };
+const readRows = () => [...$('lSites').querySelectorAll('tr')].slice(1).map((tr) => { const [name, who, tel] = [...tr.querySelectorAll('input')].map((i) => i.value.trim()); return { name, who, tel }; });
+$('bSites').onclick = other(() => { const l = siteList(); siteRows([...l, ...Array(Math.max(1, 4 - l.length)).fill({})]); $('dSites').showModal(); });
+$('sAdd').onclick = () => { siteRows([...readRows(), {}]); [...$('lSites').querySelectorAll('tr:last-child input')][0].focus(); };
+$('lSites').onclick = (e) => { if (e.target.className === 'del') e.target.closest('tr').remove(); };
+$('lSites').addEventListener('paste', (e) => {
+  const t = e.clipboardData.getData('text').replace(/\r/g, '').replace(/\n+$/, ''); if (!/[\n\t]/.test(t)) return;
+  e.preventDefault(); const l = readRows(), at = [...$('lSites').querySelectorAll('tr')].indexOf(e.target.closest('tr')) - 1;
+  t.split('\n').forEach((line, k) => { const [name, who, tel] = line.split('\t').map((x) => x.trim()); l[at + k] = { name, who, tel }; });
+  siteRows([...l, {}]);
+});
 $('oNo').onclick = () => $('dDoc').close(); $('sNo').onclick = () => $('dSites').close(); $('cNo').onclick = () => $('dCell').close();
-$('sOk').onclick = () => { const seen = new Set(); store.set('list', $('tSites').value.split('\n').map((l) => l.split(/[,\t]/).map((x) => x.trim())).filter(([n]) => n && !seen.has(keyOf(n)) && seen.add(keyOf(n))).map(([name, who, tel]) => ({ name, who, tel }))); if (!store.get('list', []).length) store.set('list', null); $('dSites').close(); if (!$('view').hidden) draw(); };
+$('sOk').onclick = () => { const seen = new Set(), l = readRows().filter((s) => s.name && !seen.has(keyOf(s.name)) && seen.add(keyOf(s.name))); store.set('list', l.length ? l : null); $('dSites').close(); if (!$('view').hidden) draw(); };
 async function walk(en) { if (en.isFile) return [await new Promise((a, b) => en.file(a, b))]; const rd = en.createReader(), all = []; for (;;) { const l = await new Promise((a, b) => rd.readEntries(a, b)); if (!l.length) break; for (const x of l) all.push(...await walk(x)); } return all; }
 const hover = (on) => { $('drop').classList.toggle('on', on); $('over').hidden = !on || $('view').hidden; };
 addEventListener('dragover', (e) => { e.preventDefault(); hover(true); });
@@ -482,18 +560,18 @@ addEventListener('drop', async (e) => {
   for (const it of items.filter((i) => i.dir)) {
     const h = await it.handle;
     if (h) { await linked(h); continue; }
-    try { loose.push(...await walk(it.entry)); } catch (err) { console.warn(err); start(); say('이 폴더는 바로 열 수 없습니다', "아래 '폴더 고르기'를 눌러 그 폴더를 골라 주세요. 폴더를 열어 파일을 모두 잡고 끌어다 놓아도 됩니다."); return; }
+    try { loose.push(...await walk(it.entry)); } catch (err) { console.warn(err); start(); say('폴더를 열 수 없습니다', "아래 '폴더 연결'에서 해당 폴더를 선택하십시오. 폴더 안의 파일을 모두 선택하여 끌어다 놓아도 됩니다."); return; }
   }
   if (loose.length) await take(loose);
 });
 let OLD = false; try { new DecompressionStream('deflate-raw'); } catch { OLD = true; }
-if (OLD) { $('dropT').textContent = '이 창에서는 열 수 없습니다'; $('dropP').textContent = '크롬이나 엣지로 열어 주세요.'; }
+if (OLD) { $('dropT').textContent = '지원하지 않는 브라우저입니다'; $('dropP').textContent = '크롬 또는 엣지에서 실행하십시오.'; }
 // 열자마자: 저장해 둔 것을 먼저 보여 주고, 그다음 폴더에 새로 온 파일을 찾는다
 const READY = (async () => {
   if (OLD) return;
   for (const f of await db('files', 'readonly', (t) => t.getAll()) || []) FILES.set(f.id, f);
   const d = await db('meta', 'readonly', (t) => t.get('dir')); if (d) DIR = d;
-  rebuild(); if (FILES.size) show(); if (DIR) await refresh(false);
+  if (DEMO) return; rebuild(); if (FILES.size) show(); if (DIR) await refresh(false);
   const look = () => { if (DIR && DIR.state === 'ok' && !document.hidden) refresh(false); };
   setInterval(look, 15000); addEventListener('focus', look);
 })();
