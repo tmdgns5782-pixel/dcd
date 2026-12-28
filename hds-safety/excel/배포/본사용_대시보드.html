@@ -55,7 +55,7 @@ td.can{cursor:pointer}
 .cal .sun{color:var(--red)}.cal .sat{color:#2350b8}
 .done{color:var(--sub);text-align:center;padding:28px}
 dialog{border:0;border-radius:16px;padding:26px;max-width:620px;width:94vw;box-shadow:0 20px 60px rgba(20,24,60,.3)}dialog::backdrop{background:rgba(20,24,60,.4)}
-dialog h2{margin-bottom:8px}#dDoc{max-width:900px}#oB{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#oB th,#oB td{text-align:left;white-space:normal;vertical-align:top}#oB th{width:32%;font-weight:600}#oB h3{font-size:16px;margin:0;padding:12px 10px 8px;border-bottom:1px solid var(--line)}#oB table.many th{width:auto}
+dialog h2{margin-bottom:8px}#dTwin{max-width:900px}#wB{overflow:auto;border:1px solid var(--line);border-radius:10px}#wB th,#wB td{text-align:left;white-space:normal;vertical-align:top}#wB th:first-child{width:120px}#wB button{white-space:nowrap}#dDoc{max-width:900px}#oB{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#oB th,#oB td{text-align:left;white-space:normal;vertical-align:top}#oB th{width:32%;font-weight:600}#oB h3{font-size:16px;margin:0;padding:12px 10px 8px;border-bottom:1px solid var(--line)}#oB table.many th{width:auto}
 tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visible{outline:3px solid #8ea0ee;outline-offset:-3px}tr.hot td:nth-child(3){color:var(--red);font-weight:800}
 #dFiles{max-width:860px}#lFiles{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px}#lFiles td{white-space:normal}#lFiles td button{min-height:34px;padding:3px 12px}#lFiles tr.out td{color:#a2a7b8}
 #stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 18px;color:var(--sub);font-size:15px}
@@ -106,6 +106,7 @@ tr.can{cursor:pointer}tr.can:hover td{background:var(--tint)}tr.can:focus-visibl
 <dialog id="dFiles"><h2>등록 파일 관리</h2><p class="desc">제외한 파일은 집계에 반영되지 않습니다. 원본 파일은 삭제되지 않습니다.</p><div id="lFiles"></div>
 <div class="row"><button type="button" id="fClear">전체 삭제</button><button type="button" class="go" id="fNo">닫기</button></div></dialog>
 <dialog id="dCell"><h2 id="cT"></h2><p class="desc" id="cP"></p><div class="row"><button type="button" id="cOk"></button><button type="button" class="go" id="cNo">닫기</button></div></dialog>
+<dialog id="dTwin"><h2 id="wT"></h2><p class="desc" id="wP"></p><div id="wB"></div><div class="row"><button type="button" id="wOk">모두 별개 건</button><button type="button" class="go" id="wNo">닫기</button></div></dialog>
 <dialog id="dDoc"><h2 id="oT"></h2><p class="desc" id="oP"></p><div id="oB"></div><div class="row"><button type="button" class="go" id="oNo">닫기</button></div></dialog>
 <script>
 if (!window.Promise || !window.fetch) { document.getElementById('dropT').innerHTML = '지원하지 않는 브라우저입니다'; document.getElementById('dropP').innerHTML = '파일을 마우스 오른쪽 버튼으로 클릭한 후 연결 프로그램에서 크롬 또는 엣지를 선택하십시오.'; }
@@ -229,10 +230,11 @@ function rebuild() {
   const l = [...FILES.values()].filter((f) => !f.off).sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name)), last = new Map();
   const key = (f, r) => blank(r.사업장코드) || blank(r.문서키) ? '파일 ' + f.id : String(r.문서키);
   l.forEach((f, i) => f.rows.forEach((r) => last.set(key(f, r), i)));
-  RAW = l.flatMap((f, i) => f.rows.filter((r) => last.get(key(f, r)) === i));
+  const drop = new Set(store.get('drop', []).map((x) => x.id));                 // 중복으로 제외한 보고
+  RAW = l.flatMap((f, i) => f.rows.filter((r) => last.get(key(f, r)) === i && !drop.has(String(r.문서키))));
   BAD = l.filter((f) => f.bad).map((f) => f.name); NONE = l.filter((f) => !f.bad && !f.rows.length).map((f) => f.name);
 }
-async function clearAll() { FILES.clear(); DIR = null; DEMO = false; await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
+async function clearAll() { FILES.clear(); DIR = null; DEMO = false; for (const k of ['drop', 'apart']) store.set(k, null); await db('files', 'readwrite', (t) => t.clear()); await db('meta', 'readwrite', (t) => t.clear()); rebuild(); MON = ''; start(); }
 
 async function openDir(h, at) { const all = []; for await (const x of h.values()) { const path = at + '/' + x.name; if (x.kind === 'file') { if (/\.xls[xm]$/i.test(x.name)) all.push({ file: await x.getFile(), path }); } else all.push(...await openDir(x, path)); } return all; }
 async function link(h) {
@@ -356,10 +358,17 @@ function calc(mon) {
   const strange = [...new Map(meta.filter((r) => r.사업장코드 && !known.has(r.사업장코드)).map((r) => [r.사업장코드, r.사업장명])).values()];
   const empty = [...new Set(meta.filter((r) => blank(r.사업장코드) || blank(r.기준일)).map((r) => r.파일명))];
   const o = { Y, M, days, today, heads, sites, board, cal, acts, year, strange, empty, docs, holes };
-  o.todo = todo(o); return o;
+  o.twins = twins(o); o.todo = todo(o); return o;
 }
 // ---------------------------------------------------------------- 지금 할 일: 사업장마다 말로 풀어 쓴다
 const seenKey = (d) => d.id + '|' + d.text;
+const FORM = { F04: '재해·사고 보고', F10: '작업중지권 행사 보고' };
+// 같은 사업장에 같은 달 사고(작업중지) 보고가 둘 이상: 일시를 고쳐 다시 낸 것일 수 있어 사람에게 묻는다. 저절로 지우지 않는다.
+function twins(o) {
+  const apart = store.get('apart', []), m = new Map();
+  for (const d of o.docs) if (d.hot) { const k = d.form + '|' + d.key; m.has(k) ? m.get(k).push(d) : m.set(k, [d]); }
+  return [...m.values()].filter((l) => l.length > 1).map((l) => ({ l, form: l[0].form, key: l[0].key, mark: l.map((d) => d.id).sort().join('|') })).filter((t) => !apart.includes(t.mark));
+}
 function todo(o) {
   const seen = store.get('seen', []), dayList = (l) => l.length > 8 ? `${l.slice(0, 6).map((d) => d + '일').join(', ')} 외` : l.map((d) => d + '일').join(', ');
   return o.sites.map((s, i) => {
@@ -371,8 +380,9 @@ function todo(o) {
     for (const a of fix.slice(0, 4)) ask.push(`미완료 조치: ${String(a.note || a.item || a.form).replace(/^\[[^\]]+\] |^\d+\. /, '')} (${a.at.getMonth() + 1}/${a.at.getDate()} 발생, 기한 ${a.late}일 경과)`);
     if (fix.length > 4) ask.push(`그 외 미완료 조치 ${fix.length - 4}건`);
     const news = o.docs.map((d, n) => ({ d, n })).filter(({ d }) => d.hot && d.key === s.key && !seen.includes(seenKey(d)));
-    return { i, s, ask, news, n: ask.length + news.length };
-  }).filter((x) => x.n).sort((a, b) => b.news.length - a.news.length || b.ask.length - a.ask.length || a.s.name.localeCompare(b.s.name));
+    const two = o.twins.map((t, n) => ({ t, n })).filter(({ t }) => t.key === s.key);
+    return { i, s, ask, news, two, n: ask.length + news.length + two.length };
+  }).filter((x) => x.n).sort((a, b) => b.news.length + b.two.length - a.news.length - a.two.length || b.ask.length - a.ask.length || a.s.name.localeCompare(b.s.name));
 }
 const letter = (x) => `[안전경영지원실] ${OUT.M}월 안전보건 서류 보완 요청\n사업장: ${x.s.name}\n\n${x.ask.map((t, k) => `${k + 1}. ${t}`).join('\n')}\n\n위 사항을 확인하시어 보완한 파일을 제출하여 주시기 바랍니다.`;
 async function copy(t) {
@@ -405,11 +415,12 @@ function draw() {
   $('d0').innerHTML = (o.todo.length ? "'요청 문구 복사'를 클릭한 후 해당 사업장에 메신저나 메일로 전달하십시오." : early ? `${o.M}월 제출 기한: ${dueT} · 현재 ${came}개소 제출` : `${o.M}월 대상 사업장 제출 완료, 기한 경과 조치 없음`) +
     (store.get('list', null) ? '' : `<br>제출 이력이 없는 사업장은 표시되지 않습니다. <button type="button" class="txt" id="addL" style="min-height:0;padding:0">전체 사업장 등록</button>`);
   if ($('addL')) $('addL').onclick = () => $('bSites').click();
-  $('todo').innerHTML = o.todo.map((x, k) => `<div class="card${x.news.length || o.board[x.i].some((c) => c[1] === 'no') ? '' : ' soft'}"><div class="who"><h3>${esc(x.s.name)}</h3><span>${esc([x.s.who, x.s.tel].filter(Boolean).join(' '))}</span></div><ul>` +
-    x.news.map(({ d, n }) => `<li><b style="color:var(--red)">${d.date.slice(5, 7) * 1}월 ${d.date.slice(8) * 1}일 ${d.form === 'F04' ? '재해·사고 보고' : '작업중지권 행사 보고'} 접수</b><button type="button" data-news="${n}">내용 보기</button></li>`).join('') + x.ask.map((t) => `<li>${esc(t)}</li>`).join('') +
+  $('todo').innerHTML = o.todo.map((x, k) => `<div class="card${x.news.length || x.two.length || o.board[x.i].some((c) => c[1] === 'no') ? '' : ' soft'}"><div class="who"><h3>${esc(x.s.name)}</h3><span>${esc([x.s.who, x.s.tel].filter(Boolean).join(' '))}</span></div><ul>` +
+    x.two.map(({ t, n }) => `<li><b style="color:var(--red)">${FORM[t.form]} ${t.l.length}건 — 중복 여부 확인 필요</b><button type="button" data-twin="${n}">확인</button></li>`).join('') + x.news.map(({ d, n }) => `<li><b style="color:var(--red)">${d.date.slice(5, 7) * 1}월 ${d.date.slice(8) * 1}일 ${FORM[d.form]} 접수</b><button type="button" data-news="${n}">내용 보기</button></li>`).join('') + x.ask.map((t) => `<li>${esc(t)}</li>`).join('') +
     `</ul>${x.ask.length ? `<button type="button" class="go" data-say="${k}">요청 문구 복사</button>` : ''}</div>`).join('');
   document.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => copy(letter(OUT.todo[b.dataset.say])); });
   document.querySelectorAll('[data-news]').forEach((b) => { b.onclick = () => { const d = OUT.docs[b.dataset.news]; doc(d); store.set('seen', [...store.get('seen', []), seenKey(d)]); $('dDoc').onclose = () => { $('dDoc').onclose = null; draw(); }; }; });
+  document.querySelectorAll('[data-twin]').forEach((b) => { b.onclick = () => twin(OUT.twins[b.dataset.twin]); });
   $('d1').textContent = lack ? '적색: 기한 경과 미제출 (클릭 시 담당자 확인)' : '기한이 도래한 서류는 모두 제출되었습니다.';
   $('t1').innerHTML = `<table><tr><th class="name">사업장</th>${o.heads.map((d) => `<th>${d.label}<small>${d.on ? d.show : ''}</small><small>${d.on ? md(d.due) : '4~9월'}</small></th>`).join('')}</tr>` +
     o.sites.map((s, i) => `<tr><td class="name">${esc(s.name)}</td>${o.board[i].map(([t, c], j) => `<td class="${c}${o.heads[j].col !== '표지' && o.heads[j].on ? ' can' : ''}" ${o.heads[j].col !== '표지' && o.heads[j].on ? `tabindex="0" data-c="${i},${j}"` : c === 'no' ? `tabindex="0" data-c="${i},${j}"` : ''}>${t}</td>`).join('')}</tr>`).join('') + '</table>';
@@ -430,6 +441,20 @@ function draw() {
   $('t4').innerHTML = `<table><tr><th class="name">구분</th>${dl.slice(0, 12).map((m) => `<th>${m}월</th>`).join('')}<th>합계</th></tr>` + o.year.map(([l, ...n]) => `<tr><td class="name">${l}</td>${n.map((x) => `<td class="${x ? '' : 'off'}">${x || '·'}</td>`).join('')}<td><b>${n.reduce((a, b) => a + b, 0)}</b></td></tr>`).join('') + '</table>';
   document.querySelectorAll('[data-c]').forEach((td) => { td.onclick = () => cell(...td.dataset.c.split(',').map(Number)); td.onkeydown = (e) => { if (e.key === 'Enter') td.click(); }; });
 }
+function twin(t) {
+  const val = (d, c) => { const r = d.rows.find((r) => r.항목코드 === c && !blank(r.값)); return r ? r.값 : ''; }, from = (d) => [...FILES.values()].find((f) => f.rows.includes(d.rows[0]));
+  const l = t.l.map((d) => ({ d, f: from(d) })).sort((a, b) => (b.f ? b.f.mtime : 0) - (a.f ? a.f.mtime : 0)), at = t.form === 'F04' ? 'occurredAt' : 'hazardAt';
+  const line = (name, of) => `<tr><th>${name}</th>${l.map((x, i) => `<td>${of(x, i)}</td>`).join('')}</tr>`;
+  $('wT').textContent = `${l[0].d.site} — ${FORM[t.form]} ${l.length}건`;
+  $('wP').textContent = "일시를 수정하여 다시 제출한 경우 2건으로 집계됩니다. 같은 건이면 먼저 제출된 보고를 제외하고, 별개 건이면 '모두 별개 건'을 선택하십시오.";
+  $('wB').innerHTML = '<table class="many">' + line('제출 순서', (x, i) => i ? '먼저 제출' : '<b>가장 최근 제출</b>') + line(t.form === 'F04' ? '발생 일시' : '위험 인지 일시', ({ d }) => `<b>${esc(val(d, at) || d.date)}</b>`) + line('장소', ({ d }) => esc(val(d, 'place') || val(d, 'location'))) +
+    line('내용', ({ d }) => esc(d.text)) + line('작성자', ({ d }) => esc(d.who)) + line('파일', ({ d, f }) => esc(d.file) + (f ? `<br>${ymd(new Date(f.mtime))} 저장` : '')) + line('', (x, i) => `<button type="button" data-drop="${i}"${i ? ' class="go"' : ''}>이 보고 제외</button>`) + '</table>';
+  const done = (msg) => { $('dTwin').close(); if (!DEMO) rebuild(); draw(); status(); toast(msg); };
+  $('wB').querySelectorAll('[data-drop]').forEach((b) => { b.onclick = () => { const { d } = l[b.dataset.drop]; store.set('drop', [...store.get('drop', []), { id: String(d.id), site: d.site, name: FORM[t.form], at: String(val(d, at) || d.date) }]); done("1건을 제외했습니다. '설정 → 등록 파일 관리'에서 복원할 수 있습니다."); }; });
+  $('wOk').onclick = () => { store.set('apart', [...store.get('apart', []), t.mark]); done('별개 건으로 처리했습니다.'); };
+  $('dTwin').showModal();
+}
+$('wNo').onclick = () => $('dTwin').close();
 function doc(d) {
   const line = (k, v) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`, some = (g) => d.rows.filter((r) => g.includes(r.구분));
   let h = '<table>' + some(['기본', '요약']).filter((r) => !(String(r.항목코드).endsWith('.주의불량') && !+r.값)).map((r) => line(r.항목명, esc(r.값))).join('') + '</table>';
@@ -525,6 +550,9 @@ async function linked(h) {
 function files() {
   const l = [...FILES.values()].sort((a, b) => b.mtime - a.mtime), nm = (f) => (f.rows.find((r) => !blank(r.사업장명)) || {}).사업장명 || '';
   $('lFiles').innerHTML = '<table><tr><th class="name">파일</th><th>사업장</th><th>저장일</th><th></th></tr>' + l.map((f, i) => `<tr class="${f.off ? 'out' : ''}"><td class="name">${esc(f.name)}</td><td>${f.bad ? '열람 불가' : esc(nm(f)) || '미기재'}</td><td>${ymd(new Date(f.mtime))}</td><td><button type="button" data-f="${i}">${f.off ? '복원' : '제외'}</button></td></tr>`).join('') + '</table>';
+  const drop = store.get('drop', []);
+  if (drop.length) $('lFiles').innerHTML += '<h3 style="font-size:16px;margin:18px 0 6px">중복으로 제외한 보고</h3><table><tr><th class="name">사업장</th><th>보고</th><th>일시</th><th></th></tr>' + drop.map((x, i) => `<tr><td class="name">${esc(x.site)}</td><td>${esc(x.name)}</td><td>${esc(x.at)}</td><td><button type="button" data-back="${i}">복원</button></td></tr>`).join('') + '</table>';
+  $('lFiles').querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => { store.set('drop', drop.filter((_, i) => i !== +b.dataset.back)); rebuild(); if (!$('view').hidden) { draw(); status(); } files(); }; });
   $('lFiles').querySelectorAll('[data-f]').forEach((b) => { b.onclick = async () => { const f = l[b.dataset.f]; f.off = !f.off; await db('files', 'readwrite', (t) => t.put(f)); rebuild(); if (!$('view').hidden) { draw(); status(); } files(); }; });
 }
 $('bFiles').onclick = other(() => { files(); $('dFiles').showModal(); }); $('fNo').onclick = () => $('dFiles').close();

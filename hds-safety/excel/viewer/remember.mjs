@@ -41,6 +41,20 @@ await pg.click('#bSet'); await pg.click('#bSites'); await pg.click('#lSites tr:n
 await pg.click('#bSet'); await pg.click('#bFiles'); await pg.click('#lFiles [data-f="0"]'); await pg.click('#fNo'); x = await st(); ok(x.n === 2 && x.sites.length === 4, '받은 파일에서 하나 뺌');
 await ctx.close(); await open(moved); x = await st(); ok(x.view && x.n === 2, 'html 을 다른 자리로 옮겨 열어도 그대로, 뺀 것도 그대로');
 const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('#bAgain')]); await fc.setFiles(path.join(samples, src[0])); x = await until((x) => x.toast); ok(x.view && x.n >= 2, `'받은 파일 넣기' 단추 → ${x.toast}`);
+// 사고 시각을 고쳐 다시 보낸 파일: 2건 → 확인 → 1건, 다시 열어도 1건, 복원하면 2건, 별개 건이면 더 묻지 않음
+const acc = () => pg.evaluate(() => OUT.docs.filter((d) => d.form === 'F04').length), at = () => pg.evaluate(() => OUT.docs.find((d) => d.form === 'F04').rows.find((r) => r.항목코드 === 'occurredAt').값);
+await pg.evaluate(async () => {
+  for (const f of FILES.values()) f.off = false;
+  const f = [...FILES.values()].find((f) => f.rows.some((r) => r.양식 === 'F04')), g = structuredClone(f); g.id += '|고침'; g.name = '여의도 월말.xlsx'; g.path = null; g.mtime += 9e8;
+  for (const r of g.rows) { r.파일명 = g.name; if (r.양식 === 'F04') { r.문서키 += '-고침'; if (r.항목코드 === 'occurredAt') r.값 = '2026-11-20 07:30'; } }
+  FILES.set(g.id, g); await db('files', 'readwrite', (t) => t.put(g)); rebuild(); draw();
+});
+ok(await acc() === 2 && /재해·사고 보고 2건 — 중복 여부 확인 필요/.test(await txt('.card:has-text("여의도")')), '사고 시각을 고쳐 다시 보내면 중복 여부를 물음');
+await pg.click('[data-twin]'); await pg.screenshot({ path: path.join(work, 'twin.png') }); ok(/가장 최근 제출/.test(await txt('#wB tr:first-child td:nth-child(2)')) && /07:30/.test(await txt('#wB tr:nth-child(2) td:nth-child(2)')), '나중에 보낸 것이 왼쪽');
+await pg.click('#wB [data-drop="1"]'); ok(await acc() === 1 && await at() === '2026-11-20 07:30' && !await pg.isVisible('[data-twin]'), '먼저 보낸 것을 제외 → 1건, 고친 시각이 남음');
+await ctx.close(); await open(moved); await until((x) => x.view); ok(await acc() === 1, '창을 닫았다 열어도 제외한 그대로');
+await pg.click('#bSet'); await pg.click('#bFiles'); await pg.click('#lFiles [data-back="0"]'); await pg.click('#fNo'); ok(await acc() === 2, '등록 파일 관리에서 복원 → 2건');
+await pg.click('[data-twin]'); await pg.click('#wOk'); ok(await acc() === 2 && !await pg.isVisible('[data-twin]'), '별개 건으로 처리 → 2건 그대로, 더 묻지 않음');
 await pg.click('#bSet'); await pg.click('#bFiles'); await pg.click('#fClear'); await pg.waitForTimeout(500); x = await st(); ok(!x.view && x.n === 0, '모두 비우기');
 await ctx.close(); await open(html); x = await st(); ok(!x.view, '비운 뒤 다시 열면 처음 화면');
 await ctx.close();

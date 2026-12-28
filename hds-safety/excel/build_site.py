@@ -624,12 +624,13 @@ def menu(ws, lists, used, mark):
     ws.row_dimensions[r + 1].height, ws.row_dimensions[r + 2].height, ws.row_dimensions[r + 3].height = 17, 30, 8
     r += 4
     tips = [
-        '재해·사고 및 작업중지 발생 시 당일 즉시 제출하고, 월말에 동일 파일을 최종 제출합니다.',
+        '작성 후 저장하여 이 엑셀 파일을 그대로 메일에 첨부하여 제출 (출력 불필요, 미작성 양식은 공란 가능)',
+        '재해·사고 및 작업중지 발생 시 작성 중인 이 엑셀 파일을 당일 즉시 제출하고, 월말에 이어서 작성한 파일을 최종 제출 (여러 번 제출해도 최종 파일 기준으로 1회만 집계)',
         '동일 양식을 월 2건 이상 작성할 경우 빈 파일을 추가로 사용하여 기본정보와 해당 양식만 작성 후 함께 제출합니다.',
         '작성 월이 바뀌면 배포받은 빈 파일을 복사하여 새로 작성합니다.',
     ]
-    for t in tips:
-        box(ws, r, 1, r, n, '•  ' + t, f=font(9.5, color='363A58'), border=False, al=Alignment(wrap_text=True, vertical='center'))
+    for i, t in enumerate(tips):
+        box(ws, r, 1, r, n, '•  ' + t, f=font(9.5, i == 0, NAVY if i == 0 else '363A58'), border=False, al=Alignment(wrap_text=True, vertical='center'))
         ws.row_dimensions[r].height = X.row_h(X.est_lines(t, 98, 9.5), 9.5, 18)
         r += 1
     ws.print_area = f'A1:L{r - 1}'
